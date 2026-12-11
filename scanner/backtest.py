@@ -114,20 +114,22 @@ def full_report(cfg: dict) -> dict:
     if not frames:
         raise RuntimeError("No stored bars: run `python run.py history` first")
     cut = split_date(dates)
-    trades = run(cfg, frames, vmap)
+    calls_on = [k for k, v in cfg["indices"].items() if v.get("calls", True) and k in frames]
+    trades_all = run(cfg, frames, vmap)
+    trades = [t for t in trades_all if t["index"] in calls_on]       # headline figures: indices with calls on
     ins, hold = period_stats(trades, cut)
 
     grid = []
     base = ExitRule.from_cfg(cfg)
     for sa, tr_, ch in cfg["exits"]["grid"]:
         rule = ExitRule(float(sa), float(tr_), True, base.trail_r, base.premium_stop, float(ch))
-        tt = run(cfg, frames, vmap, rule=rule)
+        tt = run(cfg, frames, vmap, rule=rule, indices=calls_on)
         a, b = period_stats(tt, cut)
         grid.append({"rule": rule.name, "stop_atr": sa, "target_r": tr_, "chandelier": ch,
                      "current": (float(sa), float(tr_), float(ch)) == (base.stop_atr, base.target_r, base.chandelier),
                      "all": stats(tt), "tuning": a, "holdout": b})
 
-    ungated = run(cfg, frames, vmap, gate=False)
+    ungated = run(cfg, frames, vmap, gate=False, indices=calls_on)
     long, long_by_index = None, {}
     for li in long_indices(cfg):
         ldf_, lv_ = load_long(cfg, li)
@@ -158,8 +160,8 @@ def full_report(cfg: dict) -> dict:
         "exit_rule": base.name,
         "overall": stats(trades),
         "tuning": ins, "holdout": hold,
-        "by_index": by(trades, "index"),
-        "by_index_period": {k: dict(zip(("tuning", "holdout"), period_stats([t for t in trades if t["index"] == k], cut)))
+        "by_index": by(trades_all, "index"),
+        "by_index_period": {k: dict(zip(("tuning", "holdout"), period_stats([t for t in trades_all if t["index"] == k], cut)))
                             for k in frames},
         "by_setup": by(trades, "setup"),
         "by_setup_holdout": by([t for t in trades if t["date"] >= str(cut)], "setup"),
@@ -167,15 +169,15 @@ def full_report(cfg: dict) -> dict:
         "by_time": by(trades, time_bucket),
         "by_vix": by(trades, vix_bucket),
         "by_expiry_day": by(trades, lambda t: "Expiry day" if t["expiry_day"] else "Other days"),
-        "by_index_setup": by(trades, lambda t: f"{t['index']} · {t['setup']}"),
+        "by_index_setup": by(trades_all, lambda t: f"{t['index']} · {t['setup']}"),
         "without_score_gate": stats(ungated),
         "exit_grid": grid,
         "equity": {"all": equity_curve(trades),
-                   **{k: equity_curve([t for t in trades if t["index"] == k]) for k in frames}},
+                   **{k: equity_curve([t for t in trades_all if t["index"] == k]) for k in frames}},
         "trades": trades[-400:],
         "long": long,
         "long_by_index": long_by_index,
-        "calls_on": [k for k, v in cfg["indices"].items() if v.get("calls", True)],
+        "calls_on": calls_on,
         "notes": [
             "Option premiums are modelled with Black-Scholes using India VIX as the implied volatility (Bank Nifty and FinNifty: VIX scaled by their 20-day volatility relative to NIFTY); real fills differ, most on expiry day.",
             "Results are per lot after brokerage, STT, exchange and SEBI fees, stamp duty, GST and 0.5% slippage each side.",

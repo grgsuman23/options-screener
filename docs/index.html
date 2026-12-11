@@ -420,7 +420,8 @@ function drawEquity(cv, series) {
 
 function renderBacktest() {
   if (!B || !B.overall) { $('#btHead').textContent = 'No backtest yet.'; return; }
-  $('#btHead').innerHTML = `${B.period.sessions} sessions, ${B.period.from} to ${B.period.to}. Rules tuned on sessions before <b>${B.period.holdout_from}</b>; later sessions are the hold-out test. Exit plan: ${esc(B.exit_rule)}, premium stop, out by 15:15. Model ${esc(B.model_version)} · run ${B.generated_at} IST.`;
+  const wo = Object.keys(B.by_index || {}).filter(k => (B.calls_on || []).length && !B.calls_on.includes(k));
+  $('#btHead').innerHTML = `Headline figures: ${(B.calls_on || ['NIFTY', 'SENSEX']).join(' and ')}${wo.length ? ` (${wo.join(' and ')} watch only, shown by index)` : ''}. ${B.period.sessions} sessions, ${B.period.from} to ${B.period.to}. Rules tuned on sessions before <b>${B.period.holdout_from}</b>; later sessions are the hold-out test. Exit plan: ${esc(B.exit_rule)}, premium stop, out by 15:15. Model ${esc(B.model_version)} · run ${B.generated_at} IST.`;
   $('#btNotice').innerHTML = (B.demo ? '<div class="notice red">Demo data: synthetic prices.</div>' : '') + `<div class="notice">${B.notes.map(esc).join(' ')}</div>`;
   kpis(B.overall, '#btKpis', 'backtest trades');
   $('#btSplit').innerHTML = `<table class="tbl">${statHead('Period')}${statRow('Tuning', B.tuning)}${statRow('Hold-out', B.holdout, 'class="hl"')}${statRow('Whole period', B.overall)}${statRow('Without the score filter', B.without_score_gate)}</table>`;
@@ -456,6 +457,7 @@ function renderBacktest() {
 function renderGuide() {
   $('#guideBox').innerHTML = `
   <h3>What the screen does</h3>
+  <p>Calls are made on NIFTY and SENSEX weekly options. Bank Nifty and FinNifty are shown for watching only (chart, trend score, option chain): their options expire monthly, and the model lost money on them over 2010–23, so it makes no calls on them.</p>
   <p>At the close of every 5-minute bar it checks NIFTY and SENSEX for two setups. When one triggers, it calls a buy of the at-the-money call (CE) or put (PE) of the nearest weekly expiry, with an exit plan. Calls are only taken between 09:30 and 14:30 IST (09:45–14:45 Nepal time), at most three per index per day, and none after 13:30 on expiry day. Everything is closed by 15:15 IST.</p>
   <h3>Setup 1: trend pullback</h3>
   <p>Supertrend, the 9/21 EMAs and VWAP all point the same way; price dips back to the 21 EMA or VWAP within the last three bars; then a bar closes beyond the previous bar's high (CE) or low (PE). The trend score must be at least +40 for a CE or −40 for a PE.</p>

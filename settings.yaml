@@ -32,7 +32,10 @@ indices:
     expiry: monthly            # weekly Bank Nifty options ended Nov 2024; monthly expire on the last Tuesday
     expiry_weekday: 1
     expiry_weekday_history: [["2025-09-01", 3]]   # last Thursday before Sept 2025
-    calls: true
+    # Watch only (11 Dec 2026): model 2.0 lost money on Bank Nifty over 2010–23 (PF 0.95, hold-out 0.93),
+    # though the last 60 sessions were good (PF 1.69). Monthly options carry too much time value for
+    # intraday moves to pay. Re-check with the daily backtest before switching calls on.
+    calls: false
   FINNIFTY:
     yahoo: "NIFTY_FIN_SERVICE.NS"
     exchange: NSE
@@ -43,7 +46,8 @@ indices:
     expiry: monthly
     expiry_weekday: 1
     expiry_weekday_history: [["2025-09-01", 3]]
-    calls: true
+    # Watch only (11 Dec 2026): PF 0.92 over 2021–23 and 0.98 in the last 60 sessions.
+    calls: false
 
 vix_symbol: "^INDIAVIX"
 

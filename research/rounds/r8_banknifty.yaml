@@ -1,0 +1,12 @@
+# Round 8: can the model work on monthly Bank Nifty options? (few, principled variants)
+model_2_0: {}
+rv_1_0:
+  signals: {min_rv_iv: 1.0}
+rv_1_2:
+  signals: {min_rv_iv: 1.2}
+wide_stop_trail4:
+  exits: {stop_atr: 2.0, chandelier_atr: 4.0}
+pullback_only_rv12:
+  signals: {min_rv_iv: 1.2, setups: {late_trend: false}}
+late_trend_strong:
+  signals: {late_trend_min_move: 1.0}

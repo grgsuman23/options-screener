@@ -57,6 +57,19 @@
 - The recent 60 sessions were unusually good for trend trading. Expect something nearer the long test, PF about 1.3.
 - Premiums are modelled. The live journal records real NSE option-chain prices for NIFTY calls. Judge the model on those after about 100 live calls.
 
+## Bank Nifty and FinNifty (round 8, 11 Dec 2026): watch only
+
+Both were added with monthly expiry (last Tuesday; last Thursday before Sept 2025). Their option prices were modelled from India VIX, scaled by each index's 20-day volatility relative to NIFTY. Long histories were built and checked the same way as for NIFTY: Bank Nifty 2010–2023 (3,163 sessions); FinNifty only 2021–2023 (504 sessions).
+
+| Index | Last 60 sessions PF | Long test PF (tuning / hold-out) | Years with positive average |
+|---|---|---|---|
+| Bank Nifty | 1.69 | 0.95 (0.97 / 0.93) | 8 of 14 |
+| FinNifty | 0.98 | 0.92 (0.99 / 0.75) | 0 of 3 |
+
+Five changes suited to monthly options were tried: volatility filter at 1.0 and 1.2, wider stop and trail, pullback only, and a stronger afternoon move. None gave a long-test PF above 1.02 on Bank Nifty. On FinNifty, the 1.0 volatility filter reached PF 1.13, but its hold-out average return was still negative.
+
+The likely reason: a monthly option has much more time value and less gamma than a weekly one, so a typical intraday move earns a much smaller percentage on the premium, and costs take a bigger share. Both indices are set to `calls: false`: the dashboard shows their chart, score and option chain, but makes no calls. The daily backtest keeps tracking them.
+
 ## Open items
 
 - Check live results after about 100 calls (roughly 6–8 weeks). Compare the live premium against the modelled premium.
