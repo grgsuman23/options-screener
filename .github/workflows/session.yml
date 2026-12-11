@@ -13,9 +13,6 @@ on:
     - cron: "45 3 * * 1-5"      # 09:15 IST
     - cron: "0,30 4-9 * * 1-5"  # every 30 min, 09:30–15:00 IST (backups / hand-over)
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: [".github/workflows/session.yml"]   # one-off test run (2); removed after it passes
 
 permissions:
   contents: write
@@ -42,4 +39,4 @@ jobs:
         run: |
           git config user.name "options-scanner-bot"
           git config user.email "actions@users.noreply.github.com"
-          python run.py live --publish --max-minutes ${{ github.event_name == 'push' && '1 --force' || '345' }}
+          python run.py live --publish --max-minutes 345
