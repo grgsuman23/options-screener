@@ -55,61 +55,71 @@ def bar_end(ts: pd.Timestamp, minutes: int) -> dt.datetime:
 
 
 # ---------------------------------------------------------------- setups
-def detect_setups(df: pd.DataFrame, i: int, cfg: dict) -> list[tuple[str, str, str]]:
-    """Setups that trigger on the close of bar i: (setup, side, reason)."""
-    if i < 3:
-        return []
-    r, p = df.iloc[i], df.iloc[i - 1]
-    if r["date"] != p["date"]:
+def _nan(v) -> bool:
+    return v is None or v != v
+
+
+def detect_setups(rows, i: int, cfg: dict) -> list[tuple[str, str, str]]:
+    """Setups that trigger on the close of bar i: (setup, side, reason).
+
+    rows: list of dict records (or a DataFrame) from add_indicators."""
+    if isinstance(rows, pd.DataFrame):
+        r = rows.iloc[i].to_dict()
+    else:
+        r = rows[i]
+    if _nan(r.get("p_close")) or r["bar_no"] < 3:
         return []
     sc = cfg["signals"]["setups"]
+    sg = cfg["signals"]
     out = []
     a = r["atr"]
-    end_t = bar_end(r["ts"], cfg["session"]["bar_minutes"]).time()
+    mins = cfg["session"]["bar_minutes"]
+    end_t = (r["ts"] + pd.Timedelta(minutes=mins)).time()
 
-    if sc.get("orb") and not pd.isna(r["or_high"]) and r["bar_no"] >= cfg["session"]["opening_range_bars"] \
+    if sc.get("orb") and not _nan(r["or_high"]) and r["bar_no"] >= cfg["session"]["opening_range_bars"] \
             and end_t <= hm(cfg["session"]["orb_valid_until"]):
-        day = df.iloc[max(0, i - int(r["bar_no"])): i]
-        first_up = (day["close"] > r["or_high"]).sum() == 0
-        first_dn = (day["close"] < r["or_low"]).sum() == 0
-        if r["close"] > r["or_high"] and p["close"] <= r["or_high"] and first_up:
+        if r["close"] > r["or_high"] and r["p_close"] <= r["or_high"] and r["orb_up_before"] == 0:
             out.append(("orb", "CE", f"Closed above the opening-range high {r['or_high']:.0f}"))
-        elif r["close"] < r["or_low"] and p["close"] >= r["or_low"] and first_dn:
+        elif r["close"] < r["or_low"] and r["p_close"] >= r["or_low"] and r["orb_dn_before"] == 0:
             out.append(("orb", "PE", f"Closed below the opening-range low {r['or_low']:.0f}"))
 
-    if sc.get("pdh_pdl_break") and not pd.isna(r["pdh"]):
-        if r["close"] > r["pdh"] and p["close"] <= r["pdh"]:
+    if sc.get("pdh_pdl_break") and not _nan(r["pdh"]):
+        if r["close"] > r["pdh"] and r["p_close"] <= r["pdh"]:
             out.append(("pdh_pdl_break", "CE", f"Closed above yesterday's high {r['pdh']:.0f}"))
-        elif r["close"] < r["pdl"] and p["close"] >= r["pdl"]:
+        elif r["close"] < r["pdl"] and r["p_close"] >= r["pdl"]:
             out.append(("pdh_pdl_break", "PE", f"Closed below yesterday's low {r['pdl']:.0f}"))
 
     if sc.get("ema_cross"):
-        if p["ema_f"] <= p["ema_s"] and r["ema_f"] > r["ema_s"] and r["close"] > r["vwap"] and r["rsi"] > 55:
+        if r["p_ema_f"] <= r["p_ema_s"] and r["ema_f"] > r["ema_s"] and r["close"] > r["vwap"] and r["rsi"] > 55:
             out.append(("ema_cross", "CE", "9 EMA crossed above 21 EMA, above VWAP, RSI > 55"))
-        elif p["ema_f"] >= p["ema_s"] and r["ema_f"] < r["ema_s"] and r["close"] < r["vwap"] and r["rsi"] < 45:
+        elif r["p_ema_f"] >= r["p_ema_s"] and r["ema_f"] < r["ema_s"] and r["close"] < r["vwap"] and r["rsi"] < 45:
             out.append(("ema_cross", "PE", "9 EMA crossed below 21 EMA, below VWAP, RSI < 45"))
 
-    if sc.get("vwap_pullback"):
-        look = df.iloc[i - 3:i]
-        if (look["date"] == r["date"]).all():
-            if r["st_dir"] == 1 and r["ema_f"] > r["ema_s"] and r["close"] > r["vwap"]:
-                touch = (look["low"] <= np.maximum(look["ema_s"], look["vwap"]) + 0.1 * a).any()
-                if touch and r["close"] > p["high"] and r["close"] > r["open"]:
-                    out.append(("vwap_pullback", "CE", "Uptrend dipped to the 21 EMA/VWAP and resumed"))
-            elif r["st_dir"] == -1 and r["ema_f"] < r["ema_s"] and r["close"] < r["vwap"]:
-                touch = (look["high"] >= np.minimum(look["ema_s"], look["vwap"]) - 0.1 * a).any()
-                if touch and r["close"] < p["low"] and r["close"] < r["open"]:
-                    out.append(("vwap_pullback", "PE", "Downtrend bounced to the 21 EMA/VWAP and rolled over"))
+    if sc.get("vwap_pullback") and not _nan(r.get("touch_up3")):
+        if r["st_dir"] == 1 and r["ema_f"] > r["ema_s"] and r["close"] > r["vwap"]:
+            if r["touch_up3"] >= 1 and r["close"] > r["p_high"] and r["close"] > r["open"]:
+                out.append(("vwap_pullback", "CE", "Uptrend dipped to the 21 EMA/VWAP and resumed"))
+        elif r["st_dir"] == -1 and r["ema_f"] < r["ema_s"] and r["close"] < r["vwap"]:
+            if r["touch_dn3"] >= 1 and r["close"] < r["p_low"] and r["close"] < r["open"]:
+                out.append(("vwap_pullback", "PE", "Downtrend bounced to the 21 EMA/VWAP and rolled over"))
 
     if sc.get("vwap_reversion") and end_t >= dt.time(10, 30):
-        k = float(cfg["signals"].get("reversion_stretch_atr", 2.0))
-        if p["close"] < p["vwap"] - k * a and p["rsi"] < 30 and r["close"] > r["open"] and r["close"] > p["high"]:
+        k = float(sg.get("reversion_stretch_atr", 2.0))
+        if r["p_close"] < r["p_vwap"] - k * a and r["p_rsi"] < 30 and r["close"] > r["open"] and r["close"] > r["p_high"]:
             out.append(("vwap_reversion", "CE", f"Fell {k:g} ATR below VWAP, RSI < 30, bullish reversal bar"))
-        elif p["close"] > p["vwap"] + k * a and p["rsi"] > 70 and r["close"] < r["open"] and r["close"] < p["low"]:
+        elif r["p_close"] > r["p_vwap"] + k * a and r["p_rsi"] > 70 and r["close"] < r["open"] and r["close"] < r["p_low"]:
             out.append(("vwap_reversion", "PE", f"Rose {k:g} ATR above VWAP, RSI > 70, bearish reversal bar"))
 
-    order = {s: n for n, s in enumerate(SETUP_ORDER)}
+    order = {s_: n for n, s_ in enumerate(SETUP_ORDER)}
     return sorted(out, key=lambda x: order[x[0]])
+
+
+def expiry_weekday(ic: dict, day: dt.date) -> int:
+    wd = int(ic["expiry_weekday"])
+    for start, w in sorted(ic.get("expiry_weekday_history") or [], key=lambda x: str(x[0])):
+        if day < dt.date.fromisoformat(str(start)):
+            return int(w)
+    return wd
 
 
 # ---------------------------------------------------------------- pricing helpers
@@ -180,13 +190,13 @@ def replay(df: pd.DataFrame, cfg: dict, index: str, vix_map: dict, trading_days:
     state = DayState()
     cur_date = None
     last = len(df) - 1 if upto is None else min(upto, len(df) - 1)
-    ts_arr = df["ts"]
+    rows = df.to_dict("records")
 
     for i in range(last + 1):
-        r = df.iloc[i]
+        r = rows[i]
         if r["date"] != cur_date:
             if state.open_trade:                         # should not happen (square-off), but close safely
-                _close(state.open_trade, df.iloc[i - 1], "day end", df.iloc[i - 1]["close"], cfg, vix_map, index, r_free, mins)
+                _close(state.open_trade, rows[i - 1], "day end", rows[i - 1]["close"], cfg, vix_map, index, r_free, mins)
                 trades.append(state.open_trade)
             cur_date, state = r["date"], DayState()
         end = bar_end(r["ts"], mins)
@@ -205,11 +215,11 @@ def replay(df: pd.DataFrame, cfg: dict, index: str, vix_map: dict, trading_days:
         # 2) look for a new entry at this bar's close
         if not (t_from <= end_t <= t_to) or state.trades >= int(sig["max_trades_per_day"]) or i < state.cooldown_until:
             continue
-        expiry = weekly_expiry(r["date"], int(ic["expiry_weekday"]), trading_days, holidays)
+        expiry = weekly_expiry(r["date"], expiry_weekday(ic, r["date"]), trading_days, holidays)
         is_exp = expiry == r["date"]
         if is_exp and end_t > t_exp_cut:
             continue
-        setups = detect_setups(df, i, cfg)
+        setups = detect_setups(rows, i, cfg)
         if not setups:
             continue
         score, parts = score_row(r, cfg["score_weights"])

@@ -49,10 +49,30 @@ def supertrend(df: pd.DataFrame, n: int = 10, mult: float = 3.0) -> tuple[pd.Ser
     return pd.Series(direction, index=df.index), pd.Series(line, index=df.index)
 
 
+def clean_bars(df: pd.DataFrame) -> pd.DataFrame:
+    """Remove bad ticks: wicks far outside the bar body and intraday opens that jump away from the last close.
+
+    Yahoo's SENSEX feed has stray prints, mostly in the last minutes of the day."""
+    df = df.copy()
+    pc = df["close"].shift()
+    same_day = df["ts"].dt.date == df["ts"].shift().dt.date
+    jump = same_day & ((df["open"] - pc).abs() / pc > 0.004)
+    df.loc[jump, "open"] = pc[jump]
+    body_hi = df[["open", "close"]].max(axis=1)
+    body_lo = df[["open", "close"]].min(axis=1)
+    rng = (df["high"] - df["low"]).rolling(50, min_periods=5).median().bfill()
+    cap = 4 * rng
+    df["high"] = np.minimum(df["high"], body_hi + cap)
+    df["low"] = np.maximum(df["low"], body_lo - cap)
+    df["high"] = np.maximum(df["high"], body_hi)
+    df["low"] = np.minimum(df["low"], body_lo)
+    return df
+
+
 def add_indicators(bars: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     ic = cfg["indicators"]
     s = cfg["session"]
-    df = bars.sort_values("ts").reset_index(drop=True).copy()
+    df = clean_bars(bars.sort_values("ts").reset_index(drop=True))
     df["date"] = df["ts"].dt.date
     df["ema_f"] = ema(df["close"], ic["ema_fast"])
     df["ema_s"] = ema(df["close"], ic["ema_slow"])
@@ -84,6 +104,20 @@ def add_indicators(bars: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     df["cpr_p"] = df["date"].map(pivot)
     df["cpr_top"] = df["date"].map(np.maximum(tc, bc))
     df["cpr_bot"] = df["date"].map(np.minimum(tc, bc))
+
+    # previous-bar values and running flags used by the setups (same day only)
+    sd = df["date"] == df["date"].shift()
+    for c in ("open", "high", "low", "close", "ema_f", "ema_s", "vwap", "rsi"):
+        df["p_" + c] = df[c].shift().where(sd)
+    above = (df["close"] > df["or_high"]).astype(int)
+    below = (df["close"] < df["or_low"]).astype(int)
+    df["orb_up_before"] = above.groupby(df["date"]).cumsum() - above
+    df["orb_dn_before"] = below.groupby(df["date"]).cumsum() - below
+    t_up = (df["low"] <= np.maximum(df["ema_s"], df["vwap"]) + 0.1 * df["atr"]).astype(int)
+    t_dn = (df["high"] >= np.minimum(df["ema_s"], df["vwap"]) - 0.1 * df["atr"]).astype(int)
+    df["touch_up3"] = t_up.groupby(df["date"]).transform(lambda x: x.shift(1).rolling(3, min_periods=3).max())
+    df["touch_dn3"] = t_dn.groupby(df["date"]).transform(lambda x: x.shift(1).rolling(3, min_periods=3).max())
+    df["day_range_so_far"] = df.groupby("date")["high"].cummax() - df.groupby("date")["low"].cummin()
     return df
 
 

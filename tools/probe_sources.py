@@ -45,7 +45,16 @@ def nse():
 def bse():
     b = data.BSE()
     r = b.s.get(f"{b.BASE}/ddlExpiry_IV/w", params={"ProductType": "IO", "scrip_cd": "1"}, timeout=15)
-    raw = f"expiry HTTP {r.status_code}: {r.text[:400]}"
+    out.append(f"expiry HTTP {r.status_code} {r.headers.get('content-type')}: {r.text[:300]!r}")
+    for u in ("https://api.bseindia.com/BseIndiaAPI/api/ddlExpiry_IV/w?ProductType=IO&scrip_cd=1",
+              "https://api.bseindia.com/BseIndiaAPI/api/ddlExpiry_Opt/w?scrip_cd=1",
+              "https://www.bseindia.com/markets/Derivatives/DeriReports/DeriOptionchain.html"):
+        try:
+            rr = b.s.get(u, timeout=15)
+            out.append(f"{u} -> {rr.status_code} {rr.text[:200]!r}")
+        except Exception as e:  # noqa: BLE001
+            out.append(f"{u} -> {e!r}")
+    raw = ""
     ex = b.expiries()
     rr = b.s.get(f"{b.BASE}/DerivOptionChain_IV/w",
                  params={"Expiry": ex[0].strftime("%d %b %Y"), "scrip_cd": "1", "strprice": "0"}, timeout=15)

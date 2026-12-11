@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Options Screener · NIFTY & SENSEX</title>
+<meta name="theme-color" content="#0B1F3F">
+<meta name="description" content="Intraday option calls for NIFTY and SENSEX weekly options, with track record and backtest">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --font:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --cond:"Barlow Condensed","Barlow","Arial Narrow",system-ui,sans-serif;
+  --brand:#0C4DA1; --brandred:#ED1B24;
+  --r-lg:16px; --r-md:10px; --r-sm:7px; --side:76px;
+}
+body.dark{
+  --bg:#0B1F3F; --panel:#10284D; --panel2:#153160; --raise:#1A3A70; --line:#21427A; --grid:rgba(143,163,192,.13);
+  --text:#E8EEF7; --mut:#8FA3C0; --faint:#5F7699;
+  --blue:#4A88E8; --blue-soft:rgba(74,136,232,.16); --up:#34C77B; --up-soft:rgba(52,199,123,.15);
+  --down:#FF5A61; --down-soft:rgba(255,90,97,.15); --amber:#F2A93B; --amber-soft:rgba(242,169,59,.16);
+  --candle-up:#34C77B; --candle-dn:#FF5A61; --shadow:0 18px 50px rgba(2,8,20,.55); color-scheme:dark;
+}
+body.light{
+  --bg:#EDF1F7; --panel:#FFFFFF; --panel2:#F5F8FC; --raise:#E7EEF8; --line:#D8E0EC; --grid:rgba(11,31,63,.07);
+  --text:#0B1F3F; --mut:#5B6B85; --faint:#8A98AE;
+  --blue:#0C4DA1; --blue-soft:rgba(12,77,161,.09); --up:#1C8A45; --up-soft:rgba(28,138,69,.1);
+  --down:#D7141C; --down-soft:rgba(215,20,28,.08); --amber:#B86A00; --amber-soft:rgba(184,106,0,.1);
+  --candle-up:#1C8A45; --candle-dn:#D7141C; --shadow:0 18px 50px rgba(11,31,63,.18); color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font:15px/1.45 var(--font);color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1}
+a{color:var(--blue);text-decoration:none} a:hover{text-decoration:underline}
+button{font:inherit;color:inherit}
+.num{font-family:var(--cond);font-variant-numeric:tabular-nums;letter-spacing:.2px}
+.up{color:var(--up)} .down{color:var(--down)} .mut{color:var(--mut)} .faint{color:var(--faint)} .amber{color:var(--amber)}
+.hide{display:none!important}
+#app{display:grid;grid-template-columns:var(--side) 1fr;min-height:100vh}
+#side{position:sticky;top:0;height:100vh;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:14px 0 12px;gap:4px;z-index:30}
+#side .logo{width:44px;height:44px;margin-bottom:14px}
+.navbtn{width:62px;border:0;background:none;border-radius:12px;padding:9px 0 7px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;color:var(--mut);font-size:11px;font-weight:600}
+.navbtn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.navbtn:hover{color:var(--text);background:var(--raise)}
+.navbtn.on{color:#fff;background:var(--brand)}
+#side .grow{flex:1}
+#main{min-width:0;display:flex;flex-direction:column}
+#top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:12px 26px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+#top .title{font:600 20px var(--cond);letter-spacing:.3px}
+.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 11px;font-size:13px;color:var(--mut);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.dot.open{background:var(--up);box-shadow:0 0 0 4px var(--up-soft)}
+.dot.stale{background:var(--amber)}
+.iconbtn{width:36px;height:36px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;cursor:pointer;color:var(--mut)}
+.iconbtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8}
+main{padding:22px 26px 60px;max-width:1500px;width:100%}
+.pagehead{margin:0 0 16px}
+.pagehead h1{font:600 30px/1.1 var(--cond);margin:0 0 4px}
+.pagehead p{margin:0;color:var(--mut);max-width:80ch}
+.notice{border:1px solid var(--line);border-left:3px solid var(--amber);background:var(--amber-soft);padding:9px 14px;border-radius:var(--r-sm);margin-bottom:14px;font-size:14px}
+.notice.red{border-left-color:var(--brandred);background:var(--down-soft)}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px 18px;min-width:0}
+.card h2{font:600 19px var(--cond);margin:0 0 10px;letter-spacing:.2px;display:flex;align-items:center;gap:10px}
+.card h2 .sub{font:500 13px var(--font);color:var(--mut)}
+.kpi .lab{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;font-weight:600}
+.kpi .val{font:600 28px/1.15 var(--cond)}
+.kpi .note{font-size:12.5px;color:var(--mut)}
+.idxcard .row1{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.idxcard .name{font:700 22px var(--cond);letter-spacing:.5px}
+.idxcard .spot{font:600 32px var(--cond)}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.tag{font-size:12px;font-weight:600;border-radius:6px;padding:2px 8px;background:var(--raise);color:var(--mut)}
+.tag.up{background:var(--up-soft);color:var(--up)} .tag.down{background:var(--down-soft);color:var(--down)} .tag.amber{background:var(--amber-soft);color:var(--amber)} .tag.blue{background:var(--blue-soft);color:var(--blue)}
+.gauge{position:relative;height:10px;border-radius:6px;background:linear-gradient(90deg,var(--down) 0%,var(--down-soft) 35%,var(--raise) 50%,var(--up-soft) 65%,var(--up) 100%);margin:10px 0 4px}
+.gauge i{position:absolute;top:-4px;width:4px;height:18px;border-radius:3px;background:var(--text);transform:translateX(-2px)}
+.gl{display:flex;justify-content:space-between;font-size:11.5px;color:var(--faint)}
+.parts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
+.parts div{background:var(--panel2);border-radius:8px;padding:5px 6px;text-align:center;font-size:11.5px;color:var(--mut)}
+.parts b{display:block;font:600 15px var(--cond)}
+.call{border:1px solid var(--line);border-radius:var(--r-md);padding:12px 14px;background:var(--panel2);display:grid;grid-template-columns:auto 1fr auto;gap:4px 14px;align-items:center}
+.call + .call{margin-top:10px}
+.call .side{font:700 26px var(--cond);border-radius:10px;padding:4px 12px;color:#fff}
+.call .side.CE{background:var(--up)} .call .side.PE{background:var(--brandred)}
+.call .what{font:600 18px var(--cond)}
+.call .meta{grid-column:2/4;font-size:13.5px;color:var(--mut)}
+.call .lv{display:flex;gap:16px;flex-wrap:wrap;grid-column:1/4;font-size:13.5px;margin-top:4px}
+.call .lv b{font-family:var(--cond);font-size:16px}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:5px 12px;cursor:pointer;font-weight:600;font-size:13.5px;color:var(--mut)}
+.tab.on{background:var(--brand);border-color:var(--brand);color:#fff}
+canvas{width:100%;display:block}
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl th{font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);font-weight:600;text-align:right;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:7px 8px;border-bottom:1px solid var(--grid);text-align:right;white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl td.l,.tbl th.l{text-align:left}
+.tbl tr.hl td{background:var(--blue-soft)}
+.tbl tr.atm td{background:var(--amber-soft);font-weight:600}
+.scroll{overflow:auto}
+.oibar{display:inline-block;height:8px;border-radius:4px;vertical-align:middle;margin:0 6px}
+.chainstats{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:10px;font-size:13.5px}
+.chainstats b{font:600 17px var(--cond)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:6px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.empty{color:var(--mut);font-size:14px;padding:10px 0}
+.guide h3{font:600 18px var(--cond);margin:18px 0 6px}
+.guide p,.guide li{color:var(--text);max-width:85ch}
+.guide li{margin:3px 0}
+@media (max-width:1100px){.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:1fr 1fr}}
+@media (max-width:760px){
+  #app{grid-template-columns:1fr}
+  #side{position:fixed;bottom:0;top:auto;height:auto;width:100%;flex-direction:row;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line)}
+  #side .logo,#side .grow{display:none}
+  main{padding:16px 14px 100px}
+  #top{padding:10px 14px}
+  .g2,.g3,.g4{grid-template-columns:1fr}
+  .parts{grid-template-columns:repeat(5,1fr)}
+}
+</style>
+</head>
+<body class="dark">
+<div id="app">
+  <nav id="side">
+    <svg class="logo" viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#0C4DA1"/><path d="M10 32l8-9 6 5 9-12 5 4" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="38" cy="20" r="3.4" fill="#ED1B24"/></svg>
+    <button class="navbtn on" data-page="live"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 8-9"/><path d="M3 21h18"/></svg>Live</button>
+    <button class="navbtn" data-page="calls"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Calls</button>
+    <button class="navbtn" data-page="backtest"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Backtest</button>
+    <button class="navbtn" data-page="guide"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>Guide</button>
+    <div class="grow"></div>
+    <button class="navbtn" id="themeBtn"><svg viewBox="0 0 24 24"><path d="M21 13A9 9 0 1111 3a7 7 0 0010 10z"/></svg>Theme</button>
+  </nav>
+  <div id="main">
+    <header id="top">
+      <span class="title">Options Screener</span>
+      <span class="pill"><span class="dot" id="mktDot"></span><span id="mktTxt">Loading…</span></span>
+      <span class="pill" id="scanPill">–</span>
+      <span class="pill" id="vixPill">VIX –</span>
+      <span style="flex:1"></span>
+      <button class="iconbtn" id="refreshBtn" title="Reload data"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+    </header>
+    <main>
+      <!-- LIVE -->
+      <section id="page-live">
+        <div class="pagehead"><h1>Live calls</h1><p>Weekly options on NIFTY (expiry Tuesday) and SENSEX (expiry Thursday). Checked at every 5-minute bar close, 09:30–14:30 IST (09:45–14:45 Nepal time). Every trade is out by 15:15 IST.</p></div>
+        <div id="liveNotice"></div>
+        <div class="grid g2" id="idxCards"></div>
+        <div class="card" style="margin-top:14px"><h2>Open calls <span class="sub" id="activeSub"></span></h2><div id="activeCalls"></div></div>
+        <div class="card" style="margin-top:14px">
+          <div class="tabs" id="idxTabs"></div>
+          <h2>Today's chart <span class="sub">5-minute bars</span></h2>
+          <canvas id="chart" height="380"></canvas>
+          <div class="legend"><span><i style="background:#F2A93B"></i>VWAP (time-weighted)</span><span><i style="background:#4A88E8"></i>9 EMA</span><span><i style="background:#9B7BFF"></i>21 EMA</span><span><i style="background:#8FA3C0;height:8px;opacity:.35"></i>Opening range</span><span><i style="background:#8FA3C0"></i>Prev. day high / low (dashed)</span><span>▲▼ call · ■ exit</span></div>
+        </div>
+        <div class="grid g2" style="margin-top:14px">
+          <div class="card"><h2>Option chain <span class="sub" id="chainSub"></span></h2><div id="chainBox"></div></div>
+          <div class="card"><h2>Today's calls <span class="sub" id="todaySub"></span></h2><div class="scroll" id="todayCalls"></div></div>
+        </div>
+      </section>
+
+      <!-- CALLS -->
+      <section id="page-calls" class="hide">
+        <div class="pagehead"><h1>Track record</h1><p>Every call the scanner has made, with the result per lot after brokerage, STT, exchange and SEBI fees, stamp duty, GST and slippage. "Seen live" calls were shown at the bar close; the rest were found on the next scan.</p></div>
+        <div class="grid g4" id="recKpis"></div>
+        <div class="grid g2" style="margin-top:14px">
+          <div class="card"><h2>By setup</h2><div class="scroll" id="recSetup"></div></div>
+          <div class="card"><h2>By index, side, time and option chain</h2><div class="scroll" id="recOther"></div></div>
+        </div>
+        <div class="card" style="margin-top:14px"><h2>Journal</h2><div class="scroll" id="journal"></div></div>
+      </section>
+
+      <!-- BACKTEST -->
+      <section id="page-backtest" class="hide">
+        <div class="pagehead"><h1>Backtest</h1><p id="btHead">Loading…</p></div>
+        <div id="btNotice"></div>
+        <div class="grid g4" id="btKpis"></div>
+        <div class="grid g2" style="margin-top:14px">
+          <div class="card"><h2>Tuning period vs hold-out</h2><div class="scroll" id="btSplit"></div></div>
+          <div class="card"><h2>Profit per lot <span class="sub">cumulative ₹, after costs</span></h2><canvas id="eqChart" height="260"></canvas><div class="legend" id="eqLegend"></div></div>
+        </div>
+        <div class="card" style="margin-top:14px"><h2>By setup <span class="sub">whole period · hold-out</span></h2><div class="scroll" id="btSetup"></div></div>
+        <div class="grid g2" style="margin-top:14px">
+          <div class="card"><h2>By index and side</h2><div class="scroll" id="btIdx"></div></div>
+          <div class="card"><h2>By time, VIX and expiry day</h2><div class="scroll" id="btTime"></div></div>
+        </div>
+        <div class="card" style="margin-top:14px"><h2>Exit rules tested <span class="sub">the current rule is highlighted</span></h2><div class="scroll" id="btGrid"></div></div>
+        <div class="card" style="margin-top:14px"><h2>Recent backtest trades</h2><div class="scroll" id="btTrades"></div></div>
+      </section>
+
+      <!-- GUIDE -->
+      <section id="page-guide" class="hide">
+        <div class="pagehead"><h1>How the calls are made</h1></div>
+        <div class="card guide" id="guideBox"></div>
+      </section>
+    </main>
+  </div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = (v, d = 0) => v == null || isNaN(v) ? '–' : Number(v).toLocaleString('en-IN', {minimumFractionDigits: d, maximumFractionDigits: d});
+const pct = (v, d = 1) => v == null ? '–' : (v > 0 ? '+' : '') + (v * 100).toFixed(d) + '%';
+const cls = v => v == null ? '' : v > 0 ? 'up' : v < 0 ? 'down' : '';
+const rs = v => v == null ? '–' : (v < 0 ? '−₹' : '₹') + fmt(Math.abs(v));
+const css = n => getComputedStyle(document.body).getPropertyValue(n).trim();
+const SETUP = {orb:'Opening-range breakout', pdh_pdl_break:'Prev-day high/low break', ema_cross:'9/21 EMA cross', vwap_pullback:'Trend pullback', vwap_reversion:'VWAP reversion'};
+let L = null, J = null, B = null, curIdx = 'NIFTY';
+
+// theme
+const th = localStorage.getItem('os-theme'); if (th) document.body.className = th;
+$('#themeBtn').onclick = () => { document.body.className = document.body.className === 'dark' ? 'light' : 'dark'; localStorage.setItem('os-theme', document.body.className); renderAll(); };
+// nav
+document.querySelectorAll('.navbtn[data-page]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.navbtn[data-page]').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('main > section').forEach(s => s.classList.toggle('hide', s.id !== 'page-' + b.dataset.page));
+  location.hash = b.dataset.page; renderAll();
+});
+if (location.hash) { const b = document.querySelector(`.navbtn[data-page="${location.hash.slice(1)}"]`); if (b) b.click(); }
+
+async function get(u) { try { const r = await fetch(u + '?t=' + Date.now()); return r.ok ? r.json() : null; } catch { return null; } }
+async function load() {
+  [L, J, B] = await Promise.all([get('data/latest.json'), get('data/journal.json'), get('data/backtest.json')]);
+  renderAll();
+}
+$('#refreshBtn').onclick = load;
+
+function renderAll() { renderTop(); renderLive(); renderCalls(); renderBacktest(); renderGuide(); }
+
+function renderTop() {
+  if (!L) { $('#mktTxt').textContent = 'No live data yet'; return; }
+  const gen = new Date(L.generated_at.replace(' ', 'T') + '+05:30');
+  const ageMin = (Date.now() - gen) / 60000;
+  const open = L.market === 'open';
+  const stale = open && ageMin > 12;
+  $('#mktDot').className = 'dot ' + (stale ? 'stale' : open ? 'open' : '');
+  $('#mktTxt').textContent = open ? (stale ? 'Market open · data late' : 'Market open') : L.market === 'pre-open' ? 'Pre-open' : 'Market closed';
+  $('#scanPill').textContent = `Scan ${L.generated_at.slice(11, 16)} IST · ${L.generated_npt} NPT` + (ageMin > 60 ? ` · ${L.generated_at.slice(0, 10)}` : '');
+  if (L.vix) { const ch = L.vix.prev ? L.vix.value / L.vix.prev - 1 : null; $('#vixPill').innerHTML = `India VIX <b class="num">${fmt(L.vix.value, 2)}</b> <span class="${cls(ch)}">${pct(ch)}</span>`; }
+}
+
+function idxCard(name, x) {
+  const ch = x.prev_close ? x.spot / x.prev_close - 1 : null;
+  const s = x.score, pos = (s + 100) / 2;
+  const bias = s >= 40 ? ['Bullish', 'up'] : s <= -40 ? ['Bearish', 'down'] : s > 10 ? ['Mildly bullish', 'up'] : s < -10 ? ['Mildly bearish', 'down'] : ['Sideways', 'amber'];
+  const pl = {vwap:'VWAP', supertrend:'Supertrend', ema:'EMA', rsi:'RSI', cpr:'CPR'};
+  const setups = (x.setups_now || []).map(z => `<span class="tag ${z.side === 'CE' ? 'up' : 'down'}">${esc(z.label)} → ${z.side}</span>`).join('');
+  return `<div class="card idxcard">
+    <div class="row1"><span class="name">${name}</span><span class="spot num">${fmt(x.spot, 2)}</span>
+      <span class="num ${cls(ch)}" style="font-size:18px">${x.prev_close ? (x.spot - x.prev_close >= 0 ? '+' : '') + fmt(x.spot - x.prev_close, 1) : ''} (${pct(ch, 2)})</span></div>
+    <div class="tags"><span class="tag ${bias[1]}">${bias[0]} · score ${s > 0 ? '+' : ''}${fmt(s)}</span>
+      <span class="tag ${x.supertrend > 0 ? 'up' : 'down'}">Supertrend ${x.supertrend > 0 ? 'up' : 'down'}</span>
+      <span class="tag">RSI ${fmt(x.rsi)}</span><span class="tag">ATR ${fmt(x.atr, 1)}</span>
+      <span class="tag ${x.expiry_day ? 'amber' : 'blue'}">${x.expiry_day ? 'Expiry day' : 'Expiry ' + x.expiry}</span>
+      ${x.lot_size ? `<span class="tag">Lot ${x.lot_size}</span>` : ''}${setups}</div>
+    <div class="gauge"><i style="left:${pos}%"></i></div><div class="gl"><span>−100 bearish</span><span>0</span><span>bullish +100</span></div>
+    <div class="parts">${Object.entries(x.parts).map(([k, v]) => `<div>${pl[k] || k}<b class="${cls(v)}">${v > 0 ? '+' : ''}${v.toFixed(2)}</b></div>`).join('')}</div>
+    <div class="mut" style="font-size:12.5px;margin-top:8px">Day ${fmt(x.day_low, 0)}–${fmt(x.day_high, 0)} · Prev. high ${fmt(x.levels.pdh, 0)} / low ${fmt(x.levels.pdl, 0)} · ORB ${fmt(x.levels.or_low, 0)}–${fmt(x.levels.or_high, 0)} · last bar ${x.last_bar} IST</div>
+  </div>`;
+}
+
+function callCard(t) {
+  const closed = t.status === 'closed';
+  return `<div class="call"><span class="side ${t.side}">${t.side}</span>
+    <div><div class="what">${t.index} ${fmt(t.strike)} ${t.side} · ${t.expiry}</div></div>
+    <div style="text-align:right"><span class="tag ${closed ? (t.net_rs > 0 ? 'up' : 'down') : 'blue'}">${closed ? esc(t.exit_reason) + ' ' + t.exit_time : 'Open since ' + t.time}</span></div>
+    <div class="meta">${esc(t.setup_label)}: ${esc(t.why)}. Score ${t.score > 0 ? '+' : ''}${fmt(t.score)}${t.chain_agrees == null ? '' : ' · option chain ' + (t.chain_agrees ? 'agrees' : 'does not agree')}</div>
+    <div class="lv"><span>Buy near <b>₹${fmt(t.prem_entry, 1)}</b> <span class="faint">(${esc(t.prem_source)})</span></span>
+      <span>Index stop <b>${fmt(t.stop_u, 0)}</b></span><span>Target <b>${fmt(t.target_u, 0)}</b> <span class="faint">≈ ₹${fmt(t.prem_target_est, 0)}</span></span>
+      <span>Premium stop <b>₹${fmt(t.prem_stop, 1)}</b></span><span>Out by <b>15:15</b></span>
+      ${closed ? `<span>Exit <b>₹${fmt(t.prem_exit, 1)}</b></span><span>Net/lot <b class="${cls(t.net_rs)}">${rs(t.net_rs)}</b> (${pct(t.net_pct)})</span>` : ''}</div></div>`;
+}
+
+function renderLive() {
+  if (!L || !L.indices) { $('#idxCards').innerHTML = '<div class="card empty">No scan has run yet. The first live scan runs at the next market open.</div>'; return; }
+  const notes = [];
+  if (L.demo) notes.push('<div class="notice red">Demo data: synthetic prices for testing the screen.</div>');
+  const noChain = Object.values(L.indices).filter(x => !x.chain).length;
+  if (L.market === 'open' && noChain) notes.push('<div class="notice">Option chain not reachable from the server on this scan: premiums are model estimates (Black-Scholes with India VIX). Check the live price before you act.</div>');
+  $('#liveNotice').innerHTML = notes.join('');
+  $('#idxCards').innerHTML = Object.entries(L.indices).map(([k, v]) => idxCard(k, v)).join('');
+  const act = L.active || [];
+  $('#activeSub').textContent = act.length ? `${act.length} open` : '';
+  $('#activeCalls').innerHTML = act.length ? act.map(callCard).join('') : '<div class="empty">No open call. A call appears here at the close of the 5-minute bar that triggers it.</div>';
+  $('#idxTabs').innerHTML = Object.keys(L.indices).map(k => `<button class="tab ${k === curIdx ? 'on' : ''}" data-i="${k}">${k}</button>`).join('');
+  document.querySelectorAll('#idxTabs .tab').forEach(b => b.onclick = () => { curIdx = b.dataset.i; renderLive(); });
+  const x = L.indices[curIdx]; if (!x) return;
+  drawChart($('#chart'), x);
+  renderChain(x);
+  const td = x.signals_today || [];
+  $('#todaySub').textContent = `${curIdx} · ${x.date}`;
+  $('#todayCalls').innerHTML = td.length ? `<table class="tbl"><tr><th>Time</th><th class="l">Call</th><th class="l">Setup</th><th>Entry</th><th>Exit</th><th class="l">Result</th><th>Net / lot</th></tr>` +
+    td.map(t => `<tr><td>${t.time}</td><td class="l"><b class="${t.side === 'CE' ? 'up' : 'down'}">${fmt(t.strike)} ${t.side}</b></td><td class="l">${SETUP[t.setup]}</td><td>₹${fmt(t.prem_entry, 1)}</td><td>${t.prem_exit ? '₹' + fmt(t.prem_exit, 1) : '–'}</td><td class="l">${t.status === 'open' ? 'open' : esc(t.exit_reason) + ' ' + t.exit_time}</td><td class="${cls(t.net_rs)}">${t.net_rs != null ? rs(t.net_rs) : '–'}</td></tr>`).join('') + '</table>' : '<div class="empty">No calls today on this index.</div>';
+}
+
+function renderChain(x) {
+  const c = x.chain;
+  $('#chainSub').textContent = c ? `${curIdx} · ${x.expiry} · ${x.chain_source}` : curIdx;
+  if (!c) { $('#chainBox').innerHTML = '<div class="empty">Option chain unavailable on the last scan (the exchanges often block cloud servers). Calls still work; premiums are estimated.</div>'; return; }
+  const mx = Math.max(...c.rows.map(r => Math.max(r.ce_oi || 0, r.pe_oi || 0)), 1);
+  const bar = (v, col) => `<span class="oibar" style="width:${Math.round(60 * (v || 0) / mx)}px;background:${col}"></span>`;
+  $('#chainBox').innerHTML = `<div class="chainstats">
+      <span>PCR <b>${fmt(c.pcr, 2)}</b></span><span>Max pain <b>${fmt(c.max_pain)}</b></span>
+      <span>Call wall <b class="down">${fmt(c.call_wall)}</b></span><span>Put wall <b class="up">${fmt(c.put_wall)}</b></span>
+      <span>ATM IV <b>${fmt(c.atm_iv, 1)}%</b></span><span>Bias <b class="${cls(c.bias)}">${c.bias_label} (${c.bias > 0 ? '+' : ''}${c.bias})</b></span></div>
+    <div class="scroll" style="max-height:420px"><table class="tbl"><tr><th class="l">Call OI</th><th>ΔOI</th><th>LTP</th><th style="text-align:center">Strike</th><th>LTP</th><th>ΔOI</th><th>Put OI</th></tr>` +
+    c.rows.map(r => `<tr class="${r.strike === c.atm ? 'atm' : ''}"><td class="l">${bar(r.ce_oi, 'var(--down)')}${fmt((r.ce_oi || 0) / 1000, 0)}k</td><td class="${cls(r.ce_chg_oi)}">${fmt((r.ce_chg_oi || 0) / 1000, 0)}k</td><td>${fmt(r.ce_ltp, 1)}</td>
+      <td style="text-align:center"><b>${fmt(r.strike)}</b></td><td>${fmt(r.pe_ltp, 1)}</td><td class="${cls(r.pe_chg_oi)}">${fmt((r.pe_chg_oi || 0) / 1000, 0)}k</td><td>${fmt((r.pe_oi || 0) / 1000, 0)}k${bar(r.pe_oi, 'var(--up)')}</td></tr>`).join('') + '</table></div>';
+}
+
+function setupCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = +cv.getAttribute('height');
+  cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + 'px';
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  return [g, w, h];
+}
+
+function drawChart(cv, x) {
+  const [g, W, H] = setupCanvas(cv);
+  const bars = x.bars || []; if (!bars.length) return;
+  const lv = x.levels;
+  const pad = {l: 8, r: 62, t: 10, b: 24};
+  let lo = Math.min(...bars.map(b => b.l)), hi = Math.max(...bars.map(b => b.h));
+  [lv.pdh, lv.pdl].forEach(v => { if (v && Math.abs(v - (lo + hi) / 2) < (hi - lo) * 1.2) { lo = Math.min(lo, v); hi = Math.max(hi, v); } });
+  const sp = (hi - lo) * 0.06 || 1; lo -= sp; hi += sp;
+  const n = 75, bw = (W - pad.l - pad.r) / n;
+  const X = i => pad.l + bw * (i + 0.5), Y = v => pad.t + (hi - v) / (hi - lo) * (H - pad.t - pad.b);
+  g.font = '12px Barlow, sans-serif'; g.fillStyle = css('--mut'); g.strokeStyle = css('--grid'); g.lineWidth = 1;
+  for (let k = 0; k <= 5; k++) { const v = lo + (hi - lo) * k / 5, y = Y(v); g.beginPath(); g.moveTo(pad.l, y); g.lineTo(W - pad.r, y); g.stroke(); g.fillText(fmt(v, 0), W - pad.r + 6, y + 4); }
+  bars.forEach((b, i) => { if (i % 12 === 0) g.fillText(b.t, X(i) - 14, H - 6); });
+  if (lv.or_high) { g.fillStyle = 'rgba(143,163,192,.13)'; g.fillRect(pad.l, Y(lv.or_high), W - pad.l - pad.r, Y(lv.or_low) - Y(lv.or_high)); }
+  g.setLineDash([5, 4]); g.strokeStyle = css('--mut');
+  [lv.pdh, lv.pdl].forEach((v, k) => { if (v && v > lo && v < hi) { g.beginPath(); g.moveTo(pad.l, Y(v)); g.lineTo(W - pad.r, Y(v)); g.stroke(); g.fillStyle = css('--mut'); g.fillText(k ? 'PDL' : 'PDH', pad.l + 4, Y(v) - 4); } });
+  g.setLineDash([]);
+  bars.forEach((b, i) => {
+    const up = b.c >= b.o; g.strokeStyle = g.fillStyle = up ? css('--candle-up') : css('--candle-dn');
+    g.beginPath(); g.moveTo(X(i), Y(b.h)); g.lineTo(X(i), Y(b.l)); g.stroke();
+    const y1 = Y(Math.max(b.o, b.c)), y2 = Y(Math.min(b.o, b.c));
+    g.fillRect(X(i) - bw * 0.35, y1, bw * 0.7, Math.max(1, y2 - y1));
+  });
+  const line = (key, col, w = 1.6) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); bars.forEach((b, i) => i ? g.lineTo(X(i), Y(b[key])) : g.moveTo(X(i), Y(b[key]))); g.stroke(); g.lineWidth = 1; };
+  line('v', '#F2A93B', 2); line('e9', '#4A88E8'); line('e21', '#9B7BFF');
+  const idxOf = t => bars.findIndex(b => b.t >= t);
+  (x.signals_today || []).forEach(t => {
+    const end = t.time; let i = bars.findIndex(b => { const [h, m] = b.t.split(':').map(Number); const e = h * 60 + m + 5; return `${String(Math.floor(e / 60)).padStart(2, '0')}:${String(e % 60).padStart(2, '0')}` === end; });
+    if (i < 0) return;
+    const ce = t.side === 'CE', y = Y(t.spot_entry);
+    g.fillStyle = ce ? css('--up') : css('--down'); g.beginPath();
+    if (ce) { g.moveTo(X(i), y + 6); g.lineTo(X(i) - 7, y + 18); g.lineTo(X(i) + 7, y + 18); } else { g.moveTo(X(i), y - 6); g.lineTo(X(i) - 7, y - 18); g.lineTo(X(i) + 7, y - 18); }
+    g.fill();
+    if (t.status === 'closed' && t.spot_exit) {
+      const j = idxOf(t.exit_time); const k = j < 0 ? bars.length - 1 : Math.max(0, j - 1);
+      g.fillStyle = t.net_rs > 0 ? css('--up') : css('--down'); g.fillRect(X(k) - 4, Y(t.spot_exit) - 4, 8, 8);
+    } else if (t.status === 'open') {
+      g.setLineDash([3, 3]); g.strokeStyle = css('--down'); g.beginPath(); g.moveTo(X(i), Y(t.stop_u)); g.lineTo(W - pad.r, Y(t.stop_u)); g.stroke();
+      g.strokeStyle = css('--up'); g.beginPath(); g.moveTo(X(i), Y(t.target_u)); g.lineTo(W - pad.r, Y(t.target_u)); g.stroke(); g.setLineDash([]);
+    }
+  });
+}
+
+function statRow(label, s, extra = '') {
+  if (!s || !s.trades) return `<tr><td class="l">${label}</td><td>0</td><td colspan="8" class="l faint">no trades</td></tr>`;
+  return `<tr ${extra}><td class="l">${label}</td><td>${s.trades}</td><td>${pct(s.made_money, 0)}</td><td class="${cls(s.avg_return)}">${pct(s.avg_return)}</td>
+    <td class="up">${pct(s.avg_best_held, 0)}</td><td class="down">${pct(s.avg_worst_held, 0)}</td><td>${s.win_loss ?? '–'}</td><td>${s.breakeven_rate != null ? pct(s.breakeven_rate, 0) : '–'}</td>
+    <td>${s.profit_factor ?? '–'}</td><td class="${cls(s.net_rs)}">${rs(s.net_rs)}</td></tr>`;
+}
+const statHead = first => `<tr><th class="l">${first}</th><th>Trades</th><th>Made money</th><th>Avg return</th><th>Avg best</th><th>Avg worst</th><th>Win : loss</th><th>Break-even</th><th>Profit factor</th><th>Net / lot</th></tr>`;
+const statTable = (first, obj, label = k => k) => `<table class="tbl">${statHead(first)}${Object.entries(obj || {}).map(([k, v]) => statRow(label(k), v)).join('')}</table>`;
+
+function kpis(s, el, label) {
+  if (!s || !s.trades) { $(el).innerHTML = `<div class="card empty" style="grid-column:1/-1">No ${label} yet.</div>`; return; }
+  $(el).innerHTML = [
+    ['Made money', pct(s.made_money, 0), `${s.trades} trades over ${s.days} sessions · break-even ${pct(s.breakeven_rate, 0)}`],
+    ['Average return', `<span class="${cls(s.avg_return)}">${pct(s.avg_return)}</span>`, `on premium · per trade ${rs(s.per_trade_rs)} per lot`],
+    ['Win : loss', s.win_loss ?? '–', `avg win ${pct(s.avg_win_pct)} · avg loss ${pct(s.avg_loss_pct)}`],
+    ['Net per lot', `<span class="${cls(s.net_rs)}">${rs(s.net_rs)}</span>`, `after ${rs(s.charges_rs)} charges · worst drawdown ${rs(s.max_drawdown_rs)}`],
+  ].map(([a, b, c]) => `<div class="card kpi"><div class="lab">${a}</div><div class="val num">${b}</div><div class="note">${c}</div></div>`).join('');
+}
+
+function renderCalls() {
+  if (!J || !J.entries) { kpis(null, '#recKpis', 'live calls'); return; }
+  kpis(J.stats.all, '#recKpis', 'closed calls');
+  $('#recSetup').innerHTML = statTable('Setup', J.stats.by_setup, k => SETUP[k] || k);
+  $('#recOther').innerHTML = `<table class="tbl">${statHead('Group')}` +
+    [['by_index'], ['by_side'], ['by_time'], ['by_chain']].map(([k]) => Object.entries(J.stats[k] || {}).map(([a, s]) => statRow(a, s)).join('')).join('') +
+    statRow('Seen live only', J.stats.seen_live, 'class="hl"') + '</table>';
+  const e = [...J.entries].reverse();
+  $('#journal').innerHTML = `<table class="tbl"><tr><th class="l">Date</th><th>Time</th><th class="l">Call</th><th class="l">Setup</th><th>Score</th><th>Entry</th><th>Exit</th><th class="l">Result</th><th>Best</th><th>Worst</th><th>Net / lot</th><th class="l">Seen</th></tr>` +
+    e.map(t => `<tr><td class="l">${t.date}</td><td>${t.time}</td><td class="l"><b class="${t.side === 'CE' ? 'up' : 'down'}">${t.index} ${fmt(t.strike)} ${t.side}</b></td><td class="l">${SETUP[t.setup]}</td><td>${fmt(t.score)}</td>
+      <td>₹${fmt(t.prem_entry, 1)}</td><td>${t.prem_exit ? '₹' + fmt(t.prem_exit, 1) : '–'}</td><td class="l">${t.status === 'open' ? 'open' : esc(t.exit_reason) + ' ' + t.exit_time}</td>
+      <td class="up">${pct(t.mfe_pct, 0)}</td><td class="down">${pct(t.mae_pct, 0)}</td><td class="${cls(t.net_rs)}">${t.net_rs != null ? rs(t.net_rs) : '–'}</td><td class="l">${t.seen_live ? 'live' : 'late'}</td></tr>`).join('') + '</table>';
+}
+
+function drawEquity(cv, series) {
+  const [g, W, H] = setupCanvas(cv);
+  const all = series.flatMap(s => s.data.map(d => d.cum_rs)); if (!all.length) return;
+  const dates = [...new Set(series.flatMap(s => s.data.map(d => d.date)))].sort();
+  let lo = Math.min(0, ...all), hi = Math.max(0, ...all); const sp = (hi - lo) * 0.08 || 1; lo -= sp; hi += sp;
+  const pad = {l: 8, r: 70, t: 10, b: 22};
+  const X = d => pad.l + (dates.indexOf(d) / Math.max(1, dates.length - 1)) * (W - pad.l - pad.r), Y = v => pad.t + (hi - v) / (hi - lo) * (H - pad.t - pad.b);
+  g.font = '12px Barlow, sans-serif'; g.fillStyle = css('--mut'); g.strokeStyle = css('--grid');
+  for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4; g.beginPath(); g.moveTo(pad.l, Y(v)); g.lineTo(W - pad.r, Y(v)); g.stroke(); g.fillText(rs(v), W - pad.r + 6, Y(v) + 4); }
+  g.strokeStyle = css('--faint'); g.beginPath(); g.moveTo(pad.l, Y(0)); g.lineTo(W - pad.r, Y(0)); g.stroke();
+  [0, Math.floor(dates.length / 2), dates.length - 1].forEach(i => dates[i] && g.fillText(dates[i].slice(5), X(dates[i]) - 14, H - 5));
+  series.forEach(s => { g.strokeStyle = s.col; g.lineWidth = s.w || 2; g.beginPath(); s.data.forEach((d, i) => i ? g.lineTo(X(d.date), Y(d.cum_rs)) : g.moveTo(X(d.date), Y(d.cum_rs))); g.stroke(); });
+  g.lineWidth = 1;
+}
+
+function renderBacktest() {
+  if (!B || !B.overall) { $('#btHead').textContent = 'No backtest yet.'; return; }
+  $('#btHead').innerHTML = `${B.period.sessions} sessions, ${B.period.from} to ${B.period.to}. Rules tuned on sessions before <b>${B.period.holdout_from}</b>; later sessions are the hold-out test. Exit plan: ${esc(B.exit_rule)}, premium stop, out by 15:15. Model ${esc(B.model_version)} · run ${B.generated_at} IST.`;
+  $('#btNotice').innerHTML = (B.demo ? '<div class="notice red">Demo data: synthetic prices.</div>' : '') + `<div class="notice">${B.notes.map(esc).join(' ')}</div>`;
+  kpis(B.overall, '#btKpis', 'backtest trades');
+  $('#btSplit').innerHTML = `<table class="tbl">${statHead('Period')}${statRow('Tuning', B.tuning)}${statRow('Hold-out', B.holdout, 'class="hl"')}${statRow('Whole period', B.overall)}${statRow('Without the score filter', B.without_score_gate)}</table>`;
+  $('#btSetup').innerHTML = `<table class="tbl">${statHead('Setup')}` + Object.entries(B.by_setup).map(([k, s]) => statRow(SETUP[k] || k, s) + statRow('&nbsp;&nbsp;↳ hold-out', (B.by_setup_holdout || {})[k], 'class="faint"')).join('') + '</table>';
+  $('#btIdx').innerHTML = `<table class="tbl">${statHead('Group')}${[B.by_index, B.by_side, B.by_index_setup].map(o => Object.entries(o).map(([k, s]) => statRow(k.replace(/· (\w+)/, (m, a) => '· ' + (SETUP[a] || a)), s)).join('')).join('')}</table>`;
+  $('#btTime').innerHTML = `<table class="tbl">${statHead('Group')}${[B.by_time, B.by_vix, B.by_expiry_day].map(o => Object.entries(o).map(([k, s]) => statRow(k, s)).join('')).join('')}</table>`;
+  $('#btGrid').innerHTML = `<table class="tbl"><tr><th class="l">Exit rule</th><th>Trades</th><th>Made money</th><th>Avg return</th><th>Win : loss</th><th>Net / lot</th><th>Hold-out made money</th><th>Hold-out avg</th><th>Hold-out net</th></tr>` +
+    B.exit_grid.map(r => `<tr class="${r.current ? 'hl' : ''}"><td class="l">${esc(r.rule)}</td><td>${r.all.trades}</td><td>${pct(r.all.made_money, 0)}</td><td class="${cls(r.all.avg_return)}">${pct(r.all.avg_return)}</td><td>${r.all.win_loss ?? '–'}</td><td class="${cls(r.all.net_rs)}">${rs(r.all.net_rs)}</td>
+      <td>${pct(r.holdout.made_money, 0)}</td><td class="${cls(r.holdout.avg_return)}">${pct(r.holdout.avg_return)}</td><td class="${cls(r.holdout.net_rs)}">${rs(r.holdout.net_rs)}</td></tr>`).join('') + '</table>';
+  const cols = {NIFTY: '#4A88E8', SENSEX: '#ED1B24'};
+  const ser = Object.keys(B.equity).filter(k => k !== 'all').map(k => ({data: B.equity[k], col: cols[k] || '#999', w: 1.6}));
+  ser.push({data: B.equity.all, col: css('--text'), w: 2.4});
+  if (!$('#page-backtest').classList.contains('hide')) drawEquity($('#eqChart'), ser);
+  $('#eqLegend').innerHTML = `<span><i style="background:${css('--text')}"></i>Both</span>` + Object.keys(cols).map(k => `<span><i style="background:${cols[k]}"></i>${k}</span>`).join('');
+  const tr = [...(B.trades || [])].reverse().slice(0, 150);
+  $('#btTrades').innerHTML = `<table class="tbl"><tr><th class="l">Date</th><th>Time</th><th class="l">Call</th><th class="l">Setup</th><th>Score</th><th>Entry</th><th>Exit</th><th class="l">Result</th><th>Best</th><th>Worst</th><th>Net / lot</th></tr>` +
+    tr.map(t => `<tr><td class="l">${t.date}</td><td>${t.time}</td><td class="l"><b class="${t.side === 'CE' ? 'up' : 'down'}">${t.index} ${fmt(t.strike)} ${t.side}</b></td><td class="l">${SETUP[t.setup]}</td><td>${fmt(t.score)}</td><td>₹${fmt(t.prem_entry, 1)}</td><td>₹${fmt(t.prem_exit, 1)}</td><td class="l">${esc(t.exit_reason)} ${t.exit_time || ''}</td><td class="up">${pct(t.mfe_pct, 0)}</td><td class="down">${pct(t.mae_pct, 0)}</td><td class="${cls(t.net_rs)}">${rs(t.net_rs)}</td></tr>`).join('') + '</table>';
+}
+
+function renderGuide() {
+  $('#guideBox').innerHTML = `
+  <h3>What the screen does</h3>
+  <p>At the close of every 5-minute bar it checks NIFTY and SENSEX for five setups. When one triggers, and (for the trend setups) the trend score agrees, it calls a buy of the at-the-money call (CE) or put (PE) of the nearest weekly expiry, with a stop, a target and a time limit. Calls are only taken between 09:30 and 14:30 IST, at most three per index per day, and none after 13:30 on expiry day.</p>
+  <h3>Setups</h3><ul>
+  <li><b>Opening-range breakout</b>: the first close above the 09:15–09:30 high (CE) or below its low (PE), until 13:00.</li>
+  <li><b>Previous-day high/low break</b>: a close through yesterday's high (CE) or low (PE).</li>
+  <li><b>9/21 EMA cross</b>: the 9 EMA crosses the 21 EMA, price on the same side of VWAP, RSI above 55 (CE) or below 45 (PE).</li>
+  <li><b>Trend pullback</b>: Supertrend and EMAs aligned, price dips to the 21 EMA or VWAP and the next bar breaks the previous bar's high (CE) or low (PE).</li>
+  <li><b>VWAP reversion</b> (counter-trend, after 10:30): price stretched two ATRs from VWAP with RSI below 30 or above 70, then a reversal bar.</li></ul>
+  <h3>Trend score (−100 to +100)</h3>
+  <p>Built from price against VWAP, Supertrend direction, 9/21 EMA alignment, RSI and price against the previous day's central pivot range. The index has no traded volume, so "VWAP" here is the session's average price. Trend setups need a score of at least the setting's minimum in the trade's direction.</p>
+  <h3>Exit plan</h3>
+  <p>Stop on the index at the entry minus (CE) or plus (PE) one 14-bar ATR; target twice that distance; once the index moves one stop-distance in your favour the stop moves to the entry; a separate stop if the option loses 35% of its premium; everything is closed by 15:15 IST. The Backtest page shows the other exit rules that were tested.</p>
+  <h3>Option chain</h3>
+  <p>PCR, max pain, the strikes with the most call and put open interest (walls), ATM implied volatility and the change in open interest near the money. Each call records whether the chain agreed. The chain is not used to filter calls yet, because there is no free history to test it on; the Calls page will show whether it helps once enough live calls are logged.</p>
+  <h3>Costs used</h3>
+  <p>₹20 brokerage per order, STT 0.15% on the sell premium, exchange fees (NSE 0.03503%, BSE 0.0325%), SEBI fee, stamp duty 0.003% on the buy, 18% GST, and 0.5% slippage on each side. Lot sizes: NIFTY 65, SENSEX 20 (25 from January 2027 expiries).</p>
+  <h3>Timing</h3>
+  <p>The server scans every 5 minutes; a call can reach this page a few minutes after its bar closed, and premiums move fast. Always check the live price before acting. For faster calls run <code>python run.py live</code> on your own computer, or turn on Telegram alerts.</p>
+  <h3>Limits</h3><ul>
+  <li>Backtest premiums are modelled (Black-Scholes with India VIX), not traded prices; expiry-day prices differ most.</li>
+  <li>Free 5-minute data goes back about 60 days; the history grows every day the daily job runs.</li>
+  <li>This is a research tool, not investment advice.</li></ul>`;
+}
+
+window.addEventListener('resize', () => { clearTimeout(window._rt); window._rt = setTimeout(renderAll, 150); });
+load();
+setInterval(() => { if (L && L.market === 'open') load(); }, 60000);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

@@ -12,6 +12,7 @@ indices:
     # [first expiry date with the new size, new size]
     lot_size_changes: []
     expiry_weekday: 1          # Tuesday (Mon = 0). Holidays move expiry to the previous trading day.
+    expiry_weekday_history: [["2025-09-01", 3]]   # before this date NIFTY weeklies expired on Thursday
   SENSEX:
     yahoo: "^BSESN"
     exchange: BSE
@@ -19,6 +20,7 @@ indices:
     lot_size: 20
     lot_size_changes: [["2027-01-01", 25]]   # BSE circular: 25 from January 2027 expiries
     expiry_weekday: 3          # Thursday
+    expiry_weekday_history: [["2025-09-01", 1]]   # SENSEX weeklies expired on Tuesday before Sept 2025
 
 vix_symbol: "^INDIAVIX"
 
