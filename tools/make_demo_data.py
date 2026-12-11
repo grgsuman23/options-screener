@@ -79,12 +79,13 @@ def main():
                          "pe_ltp": max(0.5, s - spot) + 60 * np.exp(-abs(k) / 4), "pe_iv": 13.1, "ce_vol": 0, "pe_vol": 0})
         return {"spot": spot, "expiry": str(expiry), "rows": rows, "source": "demo"}
 
-    from scanner.expiry import weekly_expiry
+    from scanner.expiry import contract_expiry
     chains = {}
+    cfg["indices"] = {k: v for k, v in cfg["indices"].items() if k in ("NIFTY", "SENSEX")}
     for idx, src in (("NIFTY", nifty), ("SENSEX", sensex)):
         ic = cfg["indices"][idx]
         spot = float(src[src["ts"] <= pd.Timestamp(os.environ["SCANNER_NOW"])]["close"].iloc[-1])
-        chains[idx] = fake_chain(spot, ic["strike_step"], weekly_expiry(last_day, ic["expiry_weekday"]))
+        chains[idx] = fake_chain(spot, ic["strike_step"], contract_expiry(ic, last_day))
     # replay a few scans through the day so the journal fills like a live day
     for hhmm in ("10:02", "11:07", "12:31", "13:42"):
         os.environ["SCANNER_NOW"] = f"{last_day} {hhmm}"

@@ -17,7 +17,7 @@ import pandas as pd
 from . import bs
 from .config import hm, lot_size
 from .costs import round_trip
-from .expiry import weekly_expiry
+from .expiry import contract_expiry
 from .indicators import score_row
 
 TREND_SETUPS = ("orb", "pdh_pdl_break", "ema_cross", "vwap_pullback", "late_trend")
@@ -129,14 +129,6 @@ def detect_setups(rows, i: int, cfg: dict) -> list[tuple[str, str, str]]:
     return sorted(out, key=lambda x: order[x[0]])
 
 
-def expiry_weekday(ic: dict, day: dt.date) -> int:
-    wd = int(ic["expiry_weekday"])
-    for start, w in sorted(ic.get("expiry_weekday_history") or [], key=lambda x: str(x[0])):
-        if day < dt.date.fromisoformat(str(start)):
-            return int(w)
-    return wd
-
-
 # ---------------------------------------------------------------- pricing helpers
 def iv_at(vix_map: dict, ts: pd.Timestamp, cfg: dict, index: str) -> float:
     v = None
@@ -163,6 +155,40 @@ def make_vix_map(vix: pd.DataFrame | None) -> dict:
     m["_keys"] = pd.DatetimeIndex(v["ts"])
     m["_vals"] = v["close"].to_numpy()
     return m
+
+
+def scaled_vix(vix: pd.DataFrame, idx_bars: pd.DataFrame | None, nifty_bars: pd.DataFrame | None,
+               default: float) -> pd.DataFrame:
+    """India VIX scaled for an index without its own VIX (Bank Nifty, FinNifty):
+    VIX x (index's 20-day realised volatility / NIFTY's), using only earlier days."""
+    if vix is None or vix.empty:
+        return vix
+    ratio = None
+    if idx_bars is not None and nifty_bars is not None and len(idx_bars) and len(nifty_bars):
+        a = idx_bars.groupby(idx_bars["ts"].dt.date)["close"].last()
+        b = nifty_bars.groupby(nifty_bars["ts"].dt.date)["close"].last()
+        j = pd.concat([a.rename("i"), b.rename("n")], axis=1).dropna()
+        if len(j) > 10:
+            r = np.log(j).diff()
+            ratio = (r["i"].rolling(20, min_periods=8).std() / r["n"].rolling(20, min_periods=8).std()).shift(1)
+            ratio = ratio.clip(0.7, 2.5)
+    out = vix[["ts", "close"]].copy()
+    d = out["ts"].dt.date
+    out["close"] = out["close"] * (d.map(ratio).fillna(default).to_numpy() if ratio is not None else default)
+    return out
+
+
+def index_vix_maps(cfg: dict, vix: pd.DataFrame, bars: dict) -> dict:
+    """One IV map per index: India VIX for NIFTY/SENSEX, scaled VIX for the others."""
+    rel = cfg["pricing"].get("iv_relative") or {}
+    base = make_vix_map(vix)
+    out = {}
+    for idx in cfg["indices"]:
+        if idx in rel:
+            out[idx] = make_vix_map(scaled_vix(vix, bars.get(idx), bars.get("NIFTY"), float(rel[idx])))
+        else:
+            out[idx] = base
+    return out
 
 
 def pick_strike(spot: float, step: int, side: str, choice: str) -> float:
@@ -232,7 +258,7 @@ def replay(df: pd.DataFrame, cfg: dict, index: str, vix_map: dict, trading_days:
         # 2) look for a new entry at this bar's close
         if not (t_from <= end_t <= t_to) or state.trades >= int(sig["max_trades_per_day"]) or i < state.cooldown_until:
             continue
-        expiry = weekly_expiry(r["date"], expiry_weekday(ic, r["date"]), trading_days, holidays)
+        expiry = contract_expiry(ic, r["date"], trading_days, holidays)
         is_exp = expiry == r["date"]
         if is_exp and end_t > t_exp_cut:
             continue

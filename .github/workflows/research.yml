@@ -34,8 +34,8 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Probe data sources
         run: python tools/probe_sources.py || true
-      - name: Long NIFTY history (once)
-        run: test -f data/history/NIFTY_5m_long.csv.gz || python tools/fetch_long_history.py || true
+      - name: Long histories (built once per index)
+        run: python tools/fetch_long_history.py || true
       - name: 60 days of 5-minute bars
         run: python run.py history
       - name: Backtest current model

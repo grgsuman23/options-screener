@@ -151,7 +151,7 @@ canvas{width:100%;display:block}
     <main>
       <!-- LIVE -->
       <section id="page-live">
-        <div class="pagehead"><h1>Live calls</h1><p>Weekly options on NIFTY (expiry Tuesday) and SENSEX (expiry Thursday). Checked at every 5-minute bar close, 09:30–14:30 IST (09:45–14:45 Nepal time). Every trade is out by 15:15 IST.</p></div>
+        <div class="pagehead"><h1>Live calls</h1><p>Weekly options on NIFTY (expiry Tuesday) and SENSEX (expiry Thursday); monthly options on Bank Nifty and FinNifty (last Tuesday). Checked at every 5-minute bar close, 09:30–14:30 IST (09:45–14:45 Nepal time). Every trade is out by 15:15 IST.</p></div>
         <div id="liveNotice"></div>
         <div class="grid g2" id="idxCards"></div>
         <div class="card" style="margin-top:14px"><h2>Open calls <span class="sub" id="activeSub"></span></h2><div id="activeCalls"></div></div>
@@ -183,9 +183,9 @@ canvas{width:100%;display:block}
         <div class="pagehead"><h1>Backtest</h1><p id="btHead">Loading…</p></div>
         <div id="btNotice"></div>
         <div class="grid g4" id="btKpis"></div>
-        <div class="card" style="margin-top:14px"><h2>Tuning period vs hold-out <span class="sub">last 60 sessions, NIFTY and SENSEX</span></h2><div class="scroll" id="btSplit"></div></div>
+        <div class="card" style="margin-top:14px"><h2>Tuning period vs hold-out <span class="sub">last 60 sessions, all indices</span></h2><div class="scroll" id="btSplit"></div></div>
         <div class="card" style="margin-top:14px"><h2>Profit per lot <span class="sub">cumulative ₹, after costs, last 60 sessions</span></h2><canvas id="eqChart" height="260"></canvas><div class="legend" id="eqLegend"></div></div>
-        <div class="card" style="margin-top:14px" id="longCard"><h2>Long test: NIFTY year by year <span class="sub" id="longSub"></span></h2><div class="scroll" id="longYears"></div>
+        <div class="card" style="margin-top:14px" id="longCard"><div class="tabs" id="longTabs"></div><h2>Long test year by year <span class="sub" id="longSub"></span></h2><div class="scroll" id="longYears"></div>
           <canvas id="longEq" height="220" style="margin-top:12px"></canvas><div class="scroll" id="longSetup" style="margin-top:12px"></div></div>
         <div class="card" style="margin-top:14px"><h2>By setup <span class="sub">whole period · hold-out</span></h2><div class="scroll" id="btSetup"></div></div>
         <div class="grid g2" style="margin-top:14px">
@@ -260,7 +260,8 @@ function idxCard(name, x) {
     <div class="tags"><span class="tag ${bias[1]}">${bias[0]} · score ${s > 0 ? '+' : ''}${fmt(s)}</span>
       <span class="tag ${x.supertrend > 0 ? 'up' : 'down'}">Supertrend ${x.supertrend > 0 ? 'up' : 'down'}</span>
       <span class="tag">RSI ${fmt(x.rsi)}</span><span class="tag">ATR ${fmt(x.atr, 1)}</span>
-      <span class="tag ${x.expiry_day ? 'amber' : 'blue'}">${x.expiry_day ? 'Expiry day' : 'Expiry ' + x.expiry}</span>
+      <span class="tag ${x.expiry_day ? 'amber' : 'blue'}">${x.expiry_day ? 'Expiry day' : (x.expiry_type === 'monthly' ? 'Monthly expiry ' : 'Expiry ') + x.expiry}</span>
+      ${x.calls === false ? '<span class="tag amber">Watch only: no calls</span>' : ''}
       ${x.lot_size ? `<span class="tag">Lot ${x.lot_size}</span>` : ''}</div>
     <div class="gauge"><i style="left:${pos}%"></i></div><div class="gl"><span>−100 bearish</span><span>0</span><span>bullish +100</span></div>
     <div class="parts">${Object.entries(x.parts).map(([k, v]) => `<div>${pl[k] || k}<b class="${cls(v)}">${v > 0 ? '+' : ''}${v.toFixed(2)}</b></div>`).join('')}</div>
@@ -430,15 +431,19 @@ function renderBacktest() {
     B.exit_grid.map(r => `<tr class="${r.current ? 'hl' : ''}"><td class="l">${esc(r.rule)}</td><td>${r.all.trades}</td><td>${rate(r.all.made_money)}</td><td class="${cls(r.all.avg_return)}">${pct(r.all.avg_return)}</td><td>${r.all.win_loss ?? '–'}</td><td>${r.all.profit_factor ?? '–'}</td>
       <td class="${cls(r.holdout.avg_return)}">${pct(r.holdout.avg_return)}</td><td>${r.holdout.profit_factor ?? '–'}</td>
       <td>${r.long ? r.long.all.profit_factor ?? '–' : '–'}</td><td>${r.long ? r.long.holdout.profit_factor ?? '–' : '–'}</td><td>${r.long ? r.long.years_positive + '/' + r.long.years : '–'}</td></tr>`).join('') + '</table>';
-  const cols = {NIFTY: '#4A88E8', SENSEX: '#ED1B24'};
+  const cols = {NIFTY: '#4A88E8', SENSEX: '#ED1B24', BANKNIFTY: '#F2A93B', FINNIFTY: '#9B7BFF'};
   const ser = Object.keys(B.equity).filter(k => k !== 'all').map(k => ({data: B.equity[k], col: cols[k] || '#999', w: 1.6}));
   ser.push({data: B.equity.all, col: css('--text'), w: 2.4});
   if (!$('#page-backtest').classList.contains('hide')) drawEquity($('#eqChart'), ser);
-  $('#eqLegend').innerHTML = `<span><i style="background:${css('--text')}"></i>Both</span>` + Object.keys(cols).map(k => `<span><i style="background:${cols[k]}"></i>${k}</span>`).join('');
-  const LG = B.long;
+  $('#eqLegend').innerHTML = `<span><i style="background:${css('--text')}"></i>All</span>` + Object.keys(cols).filter(k => B.equity[k]).map(k => `<span><i style="background:${cols[k]}"></i>${k}</span>`).join('');
+  const LBI = B.long_by_index && Object.keys(B.long_by_index).length ? B.long_by_index : (B.long ? {NIFTY: B.long} : {});
+  if (!LBI[window.longIdx]) window.longIdx = Object.keys(LBI)[0];
+  const LG = LBI[window.longIdx];
   $('#longCard').classList.toggle('hide', !LG);
+  $('#longTabs').innerHTML = Object.keys(LBI).map(k => `<button class="tab ${k === window.longIdx ? 'on' : ''}" data-l="${k}">${k}</button>`).join('');
+  document.querySelectorAll('#longTabs .tab').forEach(b => b.onclick = () => { window.longIdx = b.dataset.l; renderBacktest(); });
   if (LG) {
-    $('#longSub').textContent = `${LG.period.sessions} sessions, ${LG.period.from} to ${LG.period.to} · same model, premiums modelled from that day's VIX · profitable in ${LG.years_positive} of ${LG.years} years`;
+    $('#longSub').textContent = `${window.longIdx} · ${LG.period.sessions} sessions, ${LG.period.from} to ${LG.period.to} · same model, premiums modelled from that day's VIX · profitable in ${LG.years_positive} of ${LG.years} years`;
     $('#longYears').innerHTML = `<table class="tbl">${statHead('Year')}${Object.entries(LG.by_year).map(([k, v]) => statRow(k, v)).join('')}${statRow('Tuning (before ' + LG.holdout_from + ')', LG.tuning, 'class="hl"')}${statRow('Hold-out', LG.holdout, 'class="hl"')}${statRow('All years', LG.all, 'class="hl"')}</table>`;
     if (!$('#page-backtest').classList.contains('hide')) drawEquity($('#longEq'), [{data: LG.equity, col: css('--blue'), w: 2}]);
     $('#longSetup').innerHTML = statTable('Setup (all years)', LG.by_setup, k => SETUP[k] || k);

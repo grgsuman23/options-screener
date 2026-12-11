@@ -11,10 +11,10 @@ from . import bs, chain as chainmod
 from .alerts import telegram
 from .config import DATA, DOCS_DATA, IST, NPT, hm, log, lot_size, now_ist, read_json, write_json
 from .data import closed_bars, fetch_bars, fetch_chain, load_store, merge_store
-from .expiry import weekly_expiry
+from .expiry import contract_expiry
 from .indicators import add_indicators, score_row
 from .report import by, stats, time_bucket
-from .signals import SETUP_LABEL, detect_setups, make_vix_map, replay
+from .signals import SETUP_LABEL, detect_setups, index_vix_maps, make_vix_map, replay
 
 JOURNAL = DATA / "journal.json"
 CHAIN_LOG = DATA / "chain_log.csv"
@@ -58,7 +58,7 @@ def scan(cfg: dict, fetch: bool = True, chains: dict | None = None) -> dict:
     now = now_ist()
     state = market_state(now, cfg)
     stores = refresh_bars(cfg, now) if fetch else {k: load_store(k) for k in [*cfg["indices"], "VIX"]}
-    vmap = make_vix_map(stores.get("VIX"))
+    vmaps = index_vix_maps(cfg, stores.get("VIX"), {k: v for k, v in stores.items() if k != "VIX"})
     jr = _journal()
     known = {e["key"]: e for e in jr["entries"]}
     mins = int(cfg["session"]["bar_minutes"])
@@ -82,8 +82,8 @@ def scan(cfg: dict, fetch: bool = True, chains: dict | None = None) -> dict:
         day = df["date"].iloc[-1]
         today = df[df["date"] == day].reset_index(drop=True)
         tdays = set(df["date"])
-        expiry = weekly_expiry(day, int(ic["expiry_weekday"]), tdays, _holidays(cfg))
-        ch = (chains or {}).get(idx) if chains is not None else (fetch_chain(idx, expiry) if state == "open" and fetch else None)
+        expiry = contract_expiry(ic, day, tdays, _holidays(cfg))
+        ch = (chains or {}).get(idx) if chains is not None else (fetch_chain(idx, expiry, ic) if state == "open" and fetch else None)
         spot = float(today["close"].iloc[-1])
         cview = chainmod.analyse(ch, spot, int(ic["strike_step"])) if ch else None
         if ch and ch.get("expiry"):
@@ -95,7 +95,8 @@ def scan(cfg: dict, fetch: bool = True, chains: dict | None = None) -> dict:
         # entry premiums taken from the live chain the first time a signal was seen
         override = {k: (e["prem_entry"], e["iv"]) for k, e in known.items()
                     if e["index"] == idx and e.get("prem_source") == "option chain"}
-        trades = replay(today, cfg, idx, vmap, tdays, premium_override=override)
+        calls_on = ic.get("calls", True)
+        trades = replay(today, cfg, idx, vmaps[idx], tdays, premium_override=override) if calls_on else []
         last_end = (today["ts"].iloc[-1] + pd.Timedelta(minutes=mins)).strftime("%H:%M")
         fresh_keys = []
         for t in trades:
@@ -108,7 +109,7 @@ def scan(cfg: dict, fetch: bool = True, chains: dict | None = None) -> dict:
                         override[t["key"]] = (px, iv)
                         fresh_keys.append(t["key"])
         if fresh_keys:
-            trades = replay(today, cfg, idx, vmap, tdays, premium_override=override)
+            trades = replay(today, cfg, idx, vmaps[idx], tdays, premium_override=override)
 
         for t in trades:
             old = known.get(t["key"])
@@ -147,6 +148,7 @@ def scan(cfg: dict, fetch: bool = True, chains: dict | None = None) -> dict:
             "setups_now": pending,
             "chain": cview, "chain_source": ch.get("source") if ch else None,
             "lot_size": lot_size(cfg, idx, expiry),
+            "calls": calls_on, "expiry_type": ic.get("expiry", "weekly"),
             "signals_today": [t for t in trades],
         }
         if cview:

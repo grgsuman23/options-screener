@@ -7,6 +7,7 @@ indices:
   NIFTY:
     yahoo: "^NSEI"
     exchange: NSE
+    chain_symbol: NIFTY
     strike_step: 50
     lot_size: 65
     # [first expiry date with the new size, new size]
@@ -21,6 +22,28 @@ indices:
     lot_size_changes: [["2027-01-01", 25]]   # BSE circular: 25 from January 2027 expiries
     expiry_weekday: 3          # Thursday
     expiry_weekday_history: [["2025-09-01", 1]]   # SENSEX weeklies expired on Tuesday before Sept 2025
+  BANKNIFTY:
+    yahoo: "^NSEBANK"
+    exchange: NSE
+    chain_symbol: BANKNIFTY
+    strike_step: 100
+    lot_size: 30
+    lot_size_changes: []
+    expiry: monthly            # weekly Bank Nifty options ended Nov 2024; monthly expire on the last Tuesday
+    expiry_weekday: 1
+    expiry_weekday_history: [["2025-09-01", 3]]   # last Thursday before Sept 2025
+    calls: true
+  FINNIFTY:
+    yahoo: "NIFTY_FIN_SERVICE.NS"
+    exchange: NSE
+    chain_symbol: FINNIFTY
+    strike_step: 50
+    lot_size: 60
+    lot_size_changes: []
+    expiry: monthly
+    expiry_weekday: 1
+    expiry_weekday_history: [["2025-09-01", 3]]
+    calls: true
 
 vix_symbol: "^INDIAVIX"
 
@@ -106,6 +129,8 @@ pricing:
   risk_free: 0.065
   iv_source: vix              # backtest: India VIX as the option's implied volatility
   iv_multiplier: {NIFTY: 1.0, SENSEX: 1.0}
+  # No VIX of their own: India VIX x (20-day realised volatility vs NIFTY); default ratio if history is short
+  iv_relative: {BANKNIFTY: 1.25, FINNIFTY: 1.15}
   min_iv: 0.08
 
 # Indian F&O charges for buying options (per order). Check against your broker.

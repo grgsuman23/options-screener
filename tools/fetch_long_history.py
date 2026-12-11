@@ -1,4 +1,4 @@
-"""Build a long NIFTY 5-minute history for robustness tests (runs on the GitHub runner).
+"""Build long NIFTY / Bank Nifty / FinNifty 5-minute histories for robustness tests (runs on the GitHub runner).
 
 Source: the public 1-minute NIFTY spot archive github.com/aeron7/nifty-banknifty-intraday-data
 (organised by year / month / day), resampled to 5-minute bars, plus daily India VIX
@@ -77,52 +77,33 @@ def yahoo_daily(sym: str) -> pd.DataFrame:
     return d.drop_duplicates("date")
 
 
-def main():
-    OUT.mkdir(parents=True, exist_ok=True)
-    LOG.parent.mkdir(exist_ok=True)
-    if not SRC.exists():
-        subprocess.run(["git", "clone", "--depth", "1", "https://github.com/aeron7/nifty-banknifty-intraday-data.git", str(SRC)], check=True)
-    # spot index files only: no Bank Nifty, no futures (NIFTY_F1 …)
-    files = sorted(p for p in SRC.rglob("*") if p.is_file() and re.search(r"nifty", p.name, re.I)
-                   and not re.search(r"bank|_f\d|fut", p.name, re.I))
-    say(f"{len(files)} NIFTY files; first {[str(p.relative_to(SRC)) for p in files[:3]]}; last {[str(p.relative_to(SRC)) for p in files[-3:]]}")
-    if files:
-        say("sample lines:", files[0].read_text(errors="ignore").splitlines()[:3])
-    frames, bad = [], 0
-    for p in files:
-        d = parse(p)
-        if d is None or d.empty:
-            bad += 1
-            continue
-        frames.append(d)
-    say(f"parsed {len(frames)} files, skipped {bad}")
-    if not frames:
-        LOG.write_text("\n".join(lines))
-        sys.exit(1)
-    m = pd.concat(frames)
-    m = m[(m["ts"] >= "2010-01-04") & (m["ts"].dt.weekday < 5)]          # 09:15 open since Jan 2010
-    m = m[(m[["open", "high", "low", "close"]] > 100).all(axis=1)]
-    # Validate every minute against NIFTY's official daily range (Yahoo ^NSEI): the archive mixes in
-    # other indices' files and stray prints. A minute must sit inside that day's high-low (0.3% slack).
-    y = yahoo_daily("^NSEI")
-    m["d"] = m["ts"].dt.normalize()
-    m = m.merge(y.rename(columns={"open": "yo", "high": "yh", "low": "yl", "close": "yc"}), left_on="d", right_on="date", how="inner")
+TARGETS = {"NIFTY": "^NSEI", "BANKNIFTY": "^NSEBANK", "FINNIFTY": "NIFTY_FIN_SERVICE.NS"}
+
+
+def build(m_all: pd.DataFrame, name: str, ysym: str) -> None:
+    """Pick the archive symbol(s) that are this index — nearly every minute inside its official
+    daily high-low (Yahoo) — and write 5-minute bars."""
+    say(f"\n== {name} (checked against Yahoo {ysym})")
+    try:
+        y = yahoo_daily(ysym)
+    except Exception as e:  # noqa: BLE001
+        say(f"no official daily data: {e!r}")
+        return
+    say(f"official daily rows {len(y)}, {y['date'].iloc[0].date()} → {y['date'].iloc[-1].date()}")
+    m = m_all.merge(y.rename(columns={"open": "yo", "high": "yh", "low": "yl", "close": "yc"}), left_on="d", right_on="date", how="inner")
     ok = (m["low"] >= m["yl"] * 0.997) & (m["high"] <= m["yh"] * 1.003)
-    say(f"minutes inside the official daily range: {ok.mean():.1%} of {len(m)}")
-    # keep only symbols that are NIFTY itself: nearly all their minutes sit inside NIFTY's daily range
     m["ok"] = ok
-    by_sym = m.groupby("sym")["ok"].agg(["mean", "size"]).sort_values("size", ascending=False)
-    say("symbols (share inside range, minutes):", by_sym.head(15).round(3).to_dict("index"))
+    by_sym = m.groupby("sym")["ok"].agg(["mean", "size"]).sort_values("mean", ascending=False)
+    say("best-matching symbols (share inside range, minutes):", by_sym.head(6).round(3).to_dict("index"))
     keep = by_sym[(by_sym["mean"] > 0.97) & (by_sym["size"] > 20000)].index.tolist()
-    if not keep:
-        keep = by_sym.index[:1].tolist()
     say("symbols kept:", keep)
+    if not keep:
+        return
     m = m[m["sym"].isin(keep) & m["ok"]][["ts", "open", "high", "low", "close", "yc"]]
     m = m.drop_duplicates("ts").sort_values("ts")
     m = m[m["ts"].dt.time >= pd.Timestamp("09:15").time()]               # drop pre-open prints
     # label convention per day: a day whose first minute is 09:16 is stamped at the minute's end
     first = m.groupby(m["ts"].dt.date)["ts"].transform("min").dt.strftime("%H:%M")
-    say("first stamp of day:", m.groupby(m["ts"].dt.date)["ts"].min().dt.strftime("%H:%M").value_counts().head(4).to_dict())
     m.loc[first == "09:16", "ts"] = m.loc[first == "09:16", "ts"] - pd.Timedelta(minutes=1)
     m = m[(m["ts"].dt.time >= pd.Timestamp("09:15").time()) & (m["ts"].dt.time < pd.Timestamp("15:30").time())]
     m["b"] = m["ts"].dt.floor("5min")
@@ -134,14 +115,49 @@ def main():
     good = day[(day["n"] >= 60) & ((day["last"] / day["yc"] - 1).abs() <= 0.005)].index
     say(f"days kept: {len(good)} of {len(day)}")
     five = five[five["ts"].dt.date.isin(good)].drop(columns=["n", "yc"])
+    if five.empty:
+        return
     for c in ("open", "high", "low", "close"):
         five[c] = five[c].round(2)
-    five.to_csv(OUT / "NIFTY_5m_long.csv.gz", index=False, compression="gzip")
+    five.to_csv(OUT / f"{name}_5m_long.csv.gz", index=False, compression="gzip")
     say(f"5-minute bars: {len(five)}, sessions {five['ts'].dt.date.nunique()}, {five['ts'].iloc[0]} → {five['ts'].iloc[-1]}")
     say("sessions per year:", five.groupby(five["ts"].dt.year)["ts"].apply(lambda s: s.dt.date.nunique()).to_dict())
 
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    LOG.parent.mkdir(exist_ok=True)
+    want = [a for a in sys.argv[1:] if a in TARGETS] or [t for t in TARGETS if not (OUT / f"{t}_5m_long.csv.gz").exists()]
+    if (OUT / "VIX_daily.csv").exists() and not want:
+        say("all long histories present")
+        LOG.write_text("\n".join(lines))
+        return
+    if want:
+        if not SRC.exists():
+            subprocess.run(["git", "clone", "--depth", "1", "https://github.com/aeron7/nifty-banknifty-intraday-data.git", str(SRC)], check=True)
+        # index files only (Nifty and Bank Nifty families), no futures (…_F1)
+        files = sorted(p for p in SRC.rglob("*") if p.is_file() and re.search(r"nifty", p.name, re.I)
+                       and not re.search(r"_f\d|fut", p.name, re.I))
+        say(f"building {want}; {len(files)} candidate files")
+        frames, bad = [], 0
+        for p in files:
+            d = parse(p)
+            if d is None or d.empty:
+                bad += 1
+                continue
+            d = d[(d["ts"] >= "2010-01-04") & (d["ts"].dt.weekday < 5)]     # 09:15 open since Jan 2010
+            frames.append(d[(d[["open", "high", "low", "close"]] > 100).all(axis=1)])
+        say(f"parsed {len(frames)} files, skipped {bad}")
+        m = pd.concat(frames, ignore_index=True).drop(columns=["file"])
+        del frames
+        m["sym"] = m["sym"].astype("category")
+        m["d"] = m["ts"].dt.normalize()
+        for t in want:
+            build(m, t, TARGETS[t])
+
     r = requests.get("https://query1.finance.yahoo.com/v8/finance/chart/%5EINDIAVIX",
-                     params={"interval": "1d", "period1": 1199145600, "period2": int(pd.Timestamp.utcnow().timestamp())}, headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
+                     params={"interval": "1d", "period1": 1199145600, "period2": int(pd.Timestamp.utcnow().timestamp())},
+                     headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
     res = r.json()["chart"]["result"][0]
     v = pd.DataFrame({"date": pd.to_datetime(res["timestamp"], unit="s", utc=True).tz_convert("Asia/Kolkata").date,
                       "close": res["indicators"]["quote"][0]["close"]}).dropna()

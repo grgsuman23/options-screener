@@ -205,14 +205,16 @@ class BSE:
         return {"spot": spot, "expiry": str(expiry), "timestamp": None, "rows": rows, "source": "BSE"}
 
 
-def fetch_chain(index: str, expiry: dt.date | None) -> dict | None:
+def fetch_chain(index: str, expiry: dt.date | None, ic: dict | None = None) -> dict | None:
     """Live option chain, or None if the exchange refuses (common from cloud servers)."""
+    ic = ic or {}
     try:
-        if index == "NIFTY":
+        if ic.get("exchange", "NSE" if index != "SENSEX" else "BSE") == "NSE":
+            sym = ic.get("chain_symbol", index)
             nse = NSE()
-            exps = nse.expiries("NIFTY")
+            exps = nse.expiries(sym)
             exp = expiry if expiry in exps else next((e for e in exps if e >= dt.date.today()), exps[0])
-            out = nse.chain("NIFTY", exp)
+            out = nse.chain(sym, exp)
             out["expiries"] = [str(e) for e in exps[:6]]
         else:
             bse = BSE()

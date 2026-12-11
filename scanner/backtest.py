@@ -16,7 +16,7 @@ from .config import DOCS_DATA, ROOT, log, now_ist, write_json
 from .data import load_store
 from .indicators import add_indicators
 from .report import by, equity_curve, stats, time_bucket, vix_bucket
-from .signals import ExitRule, make_vix_map, replay
+from .signals import ExitRule, index_vix_maps, make_vix_map, replay
 
 
 def deep_merge(base: dict, over: dict) -> dict:
@@ -30,32 +30,50 @@ def deep_merge(base: dict, over: dict) -> dict:
 
 
 def load_frames(cfg: dict) -> tuple[dict, dict, list]:
-    frames, vix = {}, load_store("VIX")
+    """Indicator frames per index, IV maps per index, all session dates."""
+    frames, raw = {}, {}
+    vix = load_store("VIX")
     for idx in cfg["indices"]:
         b = load_store(idx)
         if len(b):
+            raw[idx] = b
             frames[idx] = add_indicators(b, cfg)
-    vmap = make_vix_map(vix)
+    if "NIFTY" not in raw:
+        raw["NIFTY"] = load_store("NIFTY")
+    vmaps = index_vix_maps(cfg, vix, raw)
     dates = sorted(set().union(*[set(f["date"]) for f in frames.values()])) if frames else []
-    return frames, vmap, dates
+    return frames, vmaps, dates
 
 
-def load_long(cfg: dict):
-    """Long NIFTY history (built by tools/fetch_long_history.py), or None."""
-    p = ROOT / "data" / "history" / "NIFTY_5m_long.csv.gz"
-    pv = ROOT / "data" / "history" / "VIX_daily.csv"
+HIST = ROOT / "data" / "history"
+
+
+def load_long(cfg: dict, index: str = "NIFTY"):
+    """Long history for one index (built by tools/fetch_long_history.py), or (None, None)."""
+    p = HIST / f"{index}_5m_long.csv.gz"
+    pv = HIST / "VIX_daily.csv"
     if not p.exists() or not pv.exists():
         return None, None
     b = pd.read_csv(p, parse_dates=["ts"])
     v = pd.read_csv(pv, parse_dates=["date"]).sort_values("date")
     # the option is priced with the previous session's closing VIX (known before the open)
     vf = pd.DataFrame({"ts": v["date"] + pd.Timedelta(days=1, hours=9), "close": v["close"]})
+    rel = cfg["pricing"].get("iv_relative") or {}
+    if index in rel:
+        pn = HIST / "NIFTY_5m_long.csv.gz"
+        nb = pd.read_csv(pn, parse_dates=["ts"]) if pn.exists() else None
+        from .signals import scaled_vix
+        vf = scaled_vix(vf, b, nb, float(rel[index]))
     return add_indicators(b, cfg), make_vix_map(vf)
 
 
-def long_stats(cfg: dict, df, vmap, rule: ExitRule | None = None, frac: float = 0.6) -> dict:
+def long_indices(cfg: dict) -> list:
+    return [i for i in cfg["indices"] if (HIST / f"{i}_5m_long.csv.gz").exists()]
+
+
+def long_stats(cfg: dict, df, vmap, rule: ExitRule | None = None, frac: float = 0.6, index: str = "NIFTY") -> dict:
     tdays = set(df["date"])
-    tt = replay(df, cfg, "NIFTY", vmap, tdays, rule=rule)
+    tt = replay(df, cfg, index, vmap, tdays, rule=rule)
     dates = sorted(tdays)
     cut = split_date(dates, frac)
     a, b = period_stats(tt, cut)
@@ -68,14 +86,14 @@ def long_stats(cfg: dict, df, vmap, rule: ExitRule | None = None, frac: float = 
             "_trades": tt}
 
 
-def run(cfg: dict, frames: dict, vmap: dict, rule: ExitRule | None = None, gate: bool = True,
+def run(cfg: dict, frames: dict, vmaps: dict, rule: ExitRule | None = None, gate: bool = True,
         indices: list | None = None) -> list[dict]:
     out = []
     for idx, df in frames.items():
         if indices and idx not in indices:
             continue
         tdays = set(df["date"])
-        out += replay(df, cfg, idx, vmap, tdays, rule=rule, use_score_gate=gate)
+        out += replay(df, cfg, idx, vmaps[idx], tdays, rule=rule, use_score_gate=gate)
     return sorted(out, key=lambda t: (t["date"], t["time"], t["index"]))
 
 
@@ -110,8 +128,15 @@ def full_report(cfg: dict) -> dict:
                      "all": stats(tt), "tuning": a, "holdout": b})
 
     ungated = run(cfg, frames, vmap, gate=False)
-    long_df, long_v = load_long(cfg)
-    long = None
+    long, long_by_index = None, {}
+    for li in long_indices(cfg):
+        ldf_, lv_ = load_long(cfg, li)
+        ls_ = long_stats(cfg, ldf_, lv_, index=li)
+        lt_ = ls_.pop("_trades")
+        ls_["equity"] = equity_curve(lt_)[::5]
+        ls_["by_expiry_day"] = by(lt_, lambda t: "Expiry day" if t["expiry_day"] else "Other days")
+        long_by_index[li] = ls_
+    long_df, long_v = load_long(cfg, "NIFTY")
     if long_df is not None:
         long = long_stats(cfg, long_df, long_v)
         lt = long.pop("_trades")
@@ -134,6 +159,8 @@ def full_report(cfg: dict) -> dict:
         "overall": stats(trades),
         "tuning": ins, "holdout": hold,
         "by_index": by(trades, "index"),
+        "by_index_period": {k: dict(zip(("tuning", "holdout"), period_stats([t for t in trades if t["index"] == k], cut)))
+                            for k in frames},
         "by_setup": by(trades, "setup"),
         "by_setup_holdout": by([t for t in trades if t["date"] >= str(cut)], "setup"),
         "by_side": by(trades, "side"),
@@ -147,8 +174,10 @@ def full_report(cfg: dict) -> dict:
                    **{k: equity_curve([t for t in trades if t["index"] == k]) for k in frames}},
         "trades": trades[-400:],
         "long": long,
+        "long_by_index": long_by_index,
+        "calls_on": [k for k, v in cfg["indices"].items() if v.get("calls", True)],
         "notes": [
-            "Option premiums are modelled with Black-Scholes using India VIX as the implied volatility; real fills differ, most on expiry day.",
+            "Option premiums are modelled with Black-Scholes using India VIX as the implied volatility (Bank Nifty and FinNifty: VIX scaled by their 20-day volatility relative to NIFTY); real fills differ, most on expiry day.",
             "Results are per lot after brokerage, STT, exchange and SEBI fees, stamp duty, GST and 0.5% slippage each side.",
             f"Rules were tuned on sessions before {cut}; later sessions are the hold-out test.",
         ],
@@ -160,7 +189,7 @@ def research(cfg: dict, variants: dict) -> dict:
     """Run named setting variants and report tuning / hold-out / per-index results for each."""
     frames, vmap, dates = load_frames(cfg)
     cut = split_date(dates)
-    long_df, long_v = load_long(cfg)
+    longs = {li: load_long(cfg, li) for li in long_indices(cfg)}
     res = {"generated_at": now_ist().strftime("%Y-%m-%d %H:%M"),
            "period": {"from": str(dates[0]), "to": str(dates[-1]), "sessions": len(dates), "holdout_from": str(cut)},
            "variants": {}}
@@ -175,12 +204,17 @@ def research(cfg: dict, variants: dict) -> dict:
             "by_setup": {k: {"all": v} for k, v in by(tt, "setup").items()},
             "by_setup_holdout": by([t for t in tt if t["date"] >= str(cut)], "setup"),
         }
-        if long_df is not None:
-            ldf = add_indicators(pd.read_csv(ROOT / "data" / "history" / "NIFTY_5m_long.csv.gz", parse_dates=["ts"]), c) \
-                if over.get("indicators") else long_df
-            ls = long_stats(c, ldf, long_v)
+        res["variants"][name]["by_index_period"] = {
+            k: dict(zip(("tuning", "holdout"), period_stats([t for t in tt if t["index"] == k], cut))) for k in fr}
+        for li, (ldf, lv) in longs.items():
+            if over.get("indicators"):
+                ldf = add_indicators(pd.read_csv(HIST / f"{li}_5m_long.csv.gz", parse_dates=["ts"]), c)
+            ls = long_stats(c, ldf, lv, index=li)
             ls.pop("_trades")
-            res["variants"][name]["long"] = ls
+            ls.pop("by_setup_holdout", None)
+            res["variants"][name].setdefault("long_by_index", {})[li] = ls
+            if li == "NIFTY":
+                res["variants"][name]["long"] = ls
         log(f"{name}: {stats(tt).get('trades')} trades, avg {stats(tt).get('avg_return')}")
     return res
 
