@@ -1,0 +1,20 @@
+Traceback (most recent call last):
+  File "/home/runner/work/options-screener/options-screener/run.py", line 79, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/runner/work/options-screener/options-screener/run.py", line 65, in main
+    res = backtest.research(cfg, variants)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/options-screener/options-screener/scanner/backtest.py", line 182, in research
+    ls = long_stats(c, ldf, long_v)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/options-screener/options-screener/scanner/backtest.py", line 58, in long_stats
+    tt = replay(df, cfg, "NIFTY", vmap, tdays, rule=rule)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/options-screener/options-screener/scanner/signals.py", line 275, in replay
+    t["prem_target_est"] = round(bs.price(t["target_u"], strike, max(tyr - 30 / bs.YEAR_MIN, 1 / bs.YEAR_MIN), iv, r_free, side), 2) \
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/options-screener/options-screener/scanner/bs.py", line 25, in price
+    d1 = (math.log(spot / strike) + (r + vol * vol / 2) * t) / sq
+          ^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: math domain error
