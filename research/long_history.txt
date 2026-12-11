@@ -2,6 +2,8 @@
 sample lines: ['NIFTY,20121203,09:16,5882.30,5884.25,5873.10,5873.15', 'NIFTY,20121203,09:17,5872.80,5874.85,5869.60,5873.85', 'NIFTY,20121203,09:18,5873.80,5887.40,5873.80,5886.90']
 parsed 12816 files, skipped 6
 minutes inside the official daily range: 20.7% of 10204657
+symbols (share inside range, minutes): {'NIFTY': {'mean': 1.0, 'size': 2060549}, 'CNX-NIFTY-JUNIOR': {'mean': 0.0, 'size': 1384406}, 'NIFTY-MIDCAP50': {'mean': 0.0, 'size': 1384309}, 'NIFTYINFRA': {'mean': 0.0, 'size': 1368122}, 'NIFTYMETAL': {'mean': 0.0, 'size': 1349320}, 'NIFTYBEES': {'mean': 0.0, 'size': 1103098}, 'NIFTYAUTO': {'mean': 0.003, 'size': 1009908}, 'NIFTYFINSERVICE': {'mean': 0.101, 'size': 445929}, 'NIFTY20JUL10500CE': {'mean': 0.0, 'size': 701}, 'NIFTY20JUL10000CE': {'mean': 0.0, 'size': 560}, 'NIFTY20AUG11000CE': {'mean': 0.0, 'size': 481}, 'NIFTY20JUL10500PE': {'mean': 0.0, 'size': 475}, 'NIFTY20JUL11000PE': {'mean': 0.0, 'size': 459}, 'NIFTY20AUG10000PE': {'mean': 0.0, 'size': 431}, 'NIFTY20JUL10700CE': {'mean': 0.0, 'size': 383}}
+symbols kept: ['NIFTY']
 first stamp of day: {'09:16': 3021, '09:15': 197, '09:19': 2, '09:17': 2}
 days kept: 3216 of 3226
 5-minute bars: 241113, sessions 3216, 2010-01-04 09:30:00 → 2023-02-28 15:25:00
