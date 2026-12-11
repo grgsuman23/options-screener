@@ -1,0 +1,64 @@
+# Model notes: NIFTY / SENSEX intraday options screener
+
+## Test set-up
+
+- **Recent test:** the last 60 sessions of real 5-minute bars for NIFTY and SENSEX (Yahoo Finance), from 15 Sep to 11 Dec 2026. Sessions before 13 Nov tune the rules; later sessions are the hold-out.
+- **Long test:** NIFTY 5-minute bars from 2010 to Feb 2023, 3,216 sessions. They are built from a public 1-minute archive and checked minute by minute against NIFTY's official daily high and low. Other indices and stray prints in the archive are removed. The first 60% of sessions (to late 2017) tune the rules; 2018–2023 is the hold-out.
+- **Premiums:** modelled with Black-Scholes, using India VIX as the implied volatility (5-minute VIX for the recent test, the previous day's close for the long test). Strike is ATM, on the nearest weekly expiry. Expiry weekday follows the calendar of the time.
+- **Costs per lot:** ₹20 brokerage per order, STT 0.15% of the sell premium, exchange and SEBI fees, stamp duty, 18% GST, and 0.5% slippage each side.
+- **Results:** absolute, per call: made money, average return on premium, Win : loss, profit factor (PF), net ₹ per lot, and the average without the best 1% of trades.
+
+### What "satisfactory" means (set before choosing the model)
+
+1. Profit factor of at least 1.3 on the long hold-out and on the recent test, after costs.
+2. Positive average return in at least 70% of years in the long test.
+3. Profitable on both NIFTY and SENSEX in the recent test.
+4. Holds up when entry is one bar late and when slippage is doubled.
+
+## Research log (11 Dec 2026)
+
+| Round | What was tried | Finding |
+|---|---|---|
+| 1 | Model 1.0: five setups (opening-range breakout, previous-day high/low break, 9/21 EMA cross, trend pullback, VWAP reversion); 1 ATR stop, 2R target | About break-even on the recent test (PF 0.94). Long test: PF 0.90, profitable in 3 of 14 years. Only the trend pullback had an edge; the reversion setup lost money in every test. |
+| 2 | Wider stops, no fixed target, trailing stop | Letting winners run on a trailing stop raised PF to 1.5–2.0 on both tests. A fixed target cut off the big winners that pay for an option buyer's many small losses. |
+| — | Data check | The first long history mixed in Bank Nifty and stray prints, which made one result look excellent. It was rebuilt using only minutes inside NIFTY's official daily range. On the clean data, the round-2 model fell to PF 1.02. |
+| 3 | Stop, trail, score and time variations on clean data | Results were flat: PF 0.9–1.13 over 13 years. A 3-ATR trail was best (PF 1.13). The edge only showed in 2014–2016 and 2018 onwards. |
+| 4 | Volatility filter: take pullback calls only when today's realised volatility is at least 0.8× the implied volatility (VIX). Afternoon-trend setup at 14:15. | Both worked on tuning and hold-out. Pullback + filter: PF 1.26, average positive in 12 of 14 years. Afternoon trend: PF 1.39 and the broadest edge (still positive without its best 1% of trades). |
+| 5–6 | Combining the two (filter on pullbacks only), stop and trail variants | **Chosen: combo_a.** Long test PF 1.30 (tuning 1.26, hold-out 1.33), average positive in 13 of 14 years. Recent test PF 2.01. |
+| 7 | Stress tests on combo_a | Entry one bar late: no change (PF 1.30 long / 1.98 recent). Slippage 1% each side: PF 1.19 / 1.83. Brokerage ₹40 per order: PF 1.17 / 1.90. VIX × 1.15: PF 1.38 / 1.59. |
+
+## Model 2.0 (current)
+
+- **Setups:**
+  - **Trend pullback.** Supertrend, the EMAs and VWAP agree; price touches the 21 EMA or VWAP in the last 3 bars, then closes beyond the previous bar. Needs a trend score of at least 40, and realised volatility at least 0.8 × VIX.
+  - **Afternoon trend.** At 14:15 IST, the day's move since the open is at least half the one-day move implied by VIX, with price on the same side of VWAP.
+- **Exit:**
+  - Stop at 1.5 ATR on the index, with no fixed target.
+  - Once the index is 1R in profit, the stop moves to the entry, then trails 3 ATR behind the best price.
+  - There is also a 35% premium stop, and every trade is out by 15:15 IST.
+- **Filters:**
+  - Entries only from 09:30 to 14:30 IST, and none after 13:30 on expiry day.
+  - At most 3 calls per index per day, with 6 bars of cooldown after a trade.
+
+| Test | Calls | Made money | Avg return | Win : loss | PF | Net / lot |
+|---|---|---|---|---|---|---|
+| Recent, all (60 sessions) | 136 | 30% | +12.5% | 4.66 | 2.01 | ₹97,984 |
+| Recent, hold-out | 44 | 27% | +24.6% | 5.72 | 2.14 | ₹39,728 |
+| Recent, NIFTY | 69 | 29% | +10.6% | 4.34 | 1.77 | ₹40,691 |
+| Recent, SENSEX | 67 | 31% | +14.4% | 5.03 | 2.30 | ₹57,293 |
+| Long 2010–23, NIFTY | 2,114 | 27% | +5.2% | 3.55 | 1.30 | n/a* |
+
+\* ₹ totals over 2010–23 are not comparable, because NIFTY was at about 5,000 then, against about 26,000 now. Use the percentages.
+
+**Criteria:** 1 met (hold-out PF 1.33 long, 2.14 recent; the long tuning period was 1.26). 2 met (13 of 14 years). 3 met. 4 met.
+
+**Caveats:**
+- About 3 calls in 4 lose a little. The profit comes from a minority of large winners. Without the best 1% of trades, the long-test average is −0.9%, and the recent average is still +8.5%.
+- The recent 60 sessions were unusually good for trend trading. Expect something nearer the long test, PF about 1.3.
+- Premiums are modelled. The live journal records real NSE option-chain prices for NIFTY calls. Judge the model on those after about 100 live calls.
+
+## Open items
+
+- Check live results after about 100 calls (roughly 6–8 weeks). Compare the live premium against the modelled premium.
+- Option-chain bias: once there are enough live calls, compare calls where the chain agreed with calls where it did not.
+- The BSE option chain is unreachable from GitHub's servers, so SENSEX premiums are model estimates.

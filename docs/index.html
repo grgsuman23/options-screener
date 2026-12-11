@@ -213,7 +213,7 @@ const cls = v => v == null ? '' : v > 0 ? 'up' : v < 0 ? 'down' : '';
 const rate = (v, d = 0) => v == null ? '–' : (v * 100).toFixed(d) + '%';
 const rs = v => v == null ? '–' : (v < 0 ? '−₹' : '₹') + fmt(Math.abs(v));
 const css = n => getComputedStyle(document.body).getPropertyValue(n).trim();
-const SETUP = {orb:'Opening-range breakout', pdh_pdl_break:'Prev-day high/low break', ema_cross:'9/21 EMA cross', vwap_pullback:'Trend pullback', vwap_reversion:'VWAP reversion'};
+const SETUP = {orb:'Opening-range breakout', pdh_pdl_break:'Prev-day high/low break', ema_cross:'9/21 EMA cross', vwap_pullback:'Trend pullback', vwap_reversion:'VWAP reversion', late_trend:'Afternoon trend'};
 let L = null, J = null, B = null, curIdx = 'NIFTY';
 
 // theme
@@ -276,7 +276,7 @@ function callCard(t) {
     <div style="text-align:right"><span class="tag ${closed ? (t.net_rs > 0 ? 'up' : 'down') : 'blue'}">${closed ? esc(t.exit_reason) + ' ' + t.exit_time : 'Open since ' + t.time}</span></div>
     <div class="meta">${esc(t.setup_label)}: ${esc(t.why)}. Score ${t.score > 0 ? '+' : ''}${fmt(t.score)}${t.chain_agrees == null ? '' : ' · option chain ' + (t.chain_agrees ? 'agrees' : 'does not agree')}</div>
     <div class="lv"><span>Buy near <b>₹${fmt(t.prem_entry, 1)}</b> <span class="faint">(${esc(t.prem_source)})</span></span>
-      <span>Index stop <b>${fmt(t.stop_u, 0)}</b></span><span>Target <b>${fmt(t.target_u, 0)}</b> <span class="faint">≈ ₹${fmt(t.prem_target_est, 0)}</span></span>
+      <span>Index stop <b>${fmt(t.stop_u, 0)}</b></span>${t.target_u ? `<span>Target <b>${fmt(t.target_u, 0)}</b> <span class="faint">≈ ₹${fmt(t.prem_target_est, 0)}</span></span>` : `<span>Then <b>trail</b> <span class="faint">stop to entry at ${fmt(t.spot_entry + (t.side === 'CE' ? 1 : -1) * t.risk_pts, 0)}, then 3 ATR (${fmt(3 * t.atr, 0)} pts) behind the best price</span></span>`}
       <span>Premium stop <b>₹${fmt(t.prem_stop, 1)}</b></span><span>Out by <b>15:15</b></span>
       ${closed ? `<span>Exit <b>₹${fmt(t.prem_exit, 1)}</b></span><span>Net/lot <b class="${cls(t.net_rs)}">${rs(t.net_rs)}</b> (${pct(t.net_pct)})</span>` : ''}</div></div>`;
 }
@@ -427,9 +427,10 @@ function renderBacktest() {
   $('#btSetup').innerHTML = `<table class="tbl">${statHead('Setup')}` + Object.entries(B.by_setup).map(([k, s]) => statRow(SETUP[k] || k, s) + statRow('&nbsp;&nbsp;↳ hold-out', (B.by_setup_holdout || {})[k], 'class="faint"')).join('') + '</table>';
   $('#btIdx').innerHTML = `<table class="tbl">${statHead('Group')}${[B.by_index, B.by_side, B.by_index_setup].map(o => Object.entries(o).map(([k, s]) => statRow(k.replace(/· (\w+)/, (m, a) => '· ' + (SETUP[a] || a)), s)).join('')).join('')}</table>`;
   $('#btTime').innerHTML = `<table class="tbl">${statHead('Group')}${[B.by_time, B.by_vix, B.by_expiry_day].map(o => Object.entries(o).map(([k, s]) => statRow(k, s)).join('')).join('')}</table>`;
-  $('#btGrid').innerHTML = `<table class="tbl"><tr><th class="l">Exit rule</th><th>Trades</th><th>Made money</th><th>Avg return</th><th>Win : loss</th><th>Net / lot</th><th>Hold-out made money</th><th>Hold-out avg</th><th>Hold-out net</th></tr>` +
-    B.exit_grid.map(r => `<tr class="${r.current ? 'hl' : ''}"><td class="l">${esc(r.rule)}</td><td>${r.all.trades}</td><td>${rate(r.all.made_money)}</td><td class="${cls(r.all.avg_return)}">${pct(r.all.avg_return)}</td><td>${r.all.win_loss ?? '–'}</td><td class="${cls(r.all.net_rs)}">${rs(r.all.net_rs)}</td>
-      <td>${rate(r.holdout.made_money)}</td><td class="${cls(r.holdout.avg_return)}">${pct(r.holdout.avg_return)}</td><td class="${cls(r.holdout.net_rs)}">${rs(r.holdout.net_rs)}</td></tr>`).join('') + '</table>';
+  $('#btGrid').innerHTML = `<table class="tbl"><tr><th class="l">Exit rule</th><th>Trades</th><th>Made money</th><th>Avg return</th><th>Win : loss</th><th>Profit factor</th><th>Hold-out avg</th><th>Hold-out PF</th><th>Long test PF</th><th>Long hold-out PF</th><th>Years +</th></tr>` +
+    B.exit_grid.map(r => `<tr class="${r.current ? 'hl' : ''}"><td class="l">${esc(r.rule)}</td><td>${r.all.trades}</td><td>${rate(r.all.made_money)}</td><td class="${cls(r.all.avg_return)}">${pct(r.all.avg_return)}</td><td>${r.all.win_loss ?? '–'}</td><td>${r.all.profit_factor ?? '–'}</td>
+      <td class="${cls(r.holdout.avg_return)}">${pct(r.holdout.avg_return)}</td><td>${r.holdout.profit_factor ?? '–'}</td>
+      <td>${r.long ? r.long.all.profit_factor ?? '–' : '–'}</td><td>${r.long ? r.long.holdout.profit_factor ?? '–' : '–'}</td><td>${r.long ? r.long.years_positive + '/' + r.long.years : '–'}</td></tr>`).join('') + '</table>';
   const cols = {NIFTY: '#4A88E8', SENSEX: '#ED1B24'};
   const ser = Object.keys(B.equity).filter(k => k !== 'all').map(k => ({data: B.equity[k], col: cols[k] || '#999', w: 1.6}));
   ser.push({data: B.equity.all, col: css('--text'), w: 2.4});
@@ -451,26 +452,25 @@ function renderBacktest() {
 function renderGuide() {
   $('#guideBox').innerHTML = `
   <h3>What the screen does</h3>
-  <p>At the close of every 5-minute bar it checks NIFTY and SENSEX for five setups. When one triggers, and (for the trend setups) the trend score agrees, it calls a buy of the at-the-money call (CE) or put (PE) of the nearest weekly expiry, with a stop, a target and a time limit. Calls are only taken between 09:30 and 14:30 IST, at most three per index per day, and none after 13:30 on expiry day.</p>
-  <h3>Setups</h3><ul>
-  <li><b>Opening-range breakout</b>: the first close above the 09:15–09:30 high (CE) or below its low (PE), until 13:00.</li>
-  <li><b>Previous-day high/low break</b>: a close through yesterday's high (CE) or low (PE).</li>
-  <li><b>9/21 EMA cross</b>: the 9 EMA crosses the 21 EMA, price on the same side of VWAP, RSI above 55 (CE) or below 45 (PE).</li>
-  <li><b>Trend pullback</b>: Supertrend and EMAs aligned, price dips to the 21 EMA or VWAP and the next bar breaks the previous bar's high (CE) or low (PE).</li>
-  <li><b>VWAP reversion</b> (counter-trend, after 10:30): price stretched two ATRs from VWAP with RSI below 30 or above 70, then a reversal bar.</li></ul>
+  <p>At the close of every 5-minute bar it checks NIFTY and SENSEX for two setups. When one triggers, it calls a buy of the at-the-money call (CE) or put (PE) of the nearest weekly expiry, with an exit plan. Calls are only taken between 09:30 and 14:30 IST (09:45–14:45 Nepal time), at most three per index per day, and none after 13:30 on expiry day. Everything is closed by 15:15 IST.</p>
+  <h3>Setup 1: trend pullback</h3>
+  <p>Supertrend, the 9/21 EMAs and VWAP all point the same way; price dips back to the 21 EMA or VWAP within the last three bars; then a bar closes beyond the previous bar's high (CE) or low (PE). The trend score must be at least +40 for a CE or −40 for a PE.</p>
+  <p><b>Volatility filter:</b> an option buyer only makes money if the index moves more than the option's price assumes. The call is taken only when today's realised volatility so far is at least 0.8 times the implied volatility (India VIX). On quiet days, when time decay wins, pullback calls are skipped.</p>
+  <h3>Setup 2: afternoon trend</h3>
+  <p>At 14:15 IST, if the index has moved more than half of the one-day move implied by VIX since the open, and it is on the same side of VWAP, buy in that direction into the close. A strong day tends to carry on into the last hour.</p>
   <h3>Trend score (−100 to +100)</h3>
-  <p>Built from price against VWAP, Supertrend direction, 9/21 EMA alignment, RSI and price against the previous day's central pivot range. The index has no traded volume, so "VWAP" here is the session's average price. Trend setups need a score of at least the setting's minimum in the trade's direction.</p>
+  <p>Built from price against VWAP, Supertrend direction, 9/21 EMA alignment, RSI, and price against the previous day's central pivot range. The index has no traded volume, so "VWAP" here is the session's average price.</p>
   <h3>Exit plan</h3>
-  <p>Stop on the index at the entry minus (CE) or plus (PE) one 14-bar ATR; target twice that distance; once the index moves one stop-distance in your favour the stop moves to the entry; a separate stop if the option loses 35% of its premium; everything is closed by 15:15 IST. The Backtest page shows the other exit rules that were tested.</p>
+  <p>The stop is on the index, 1.5 × the 14-bar ATR from the entry. There is no fixed target: once the index has moved one stop-distance in your favour, the stop moves to the entry and then trails 3 ATRs behind the best price. There is also a stop if the option loses 35% of its premium, and an exit at 15:15 IST at the latest. Most calls lose a little and a few win big, so expect about 3 losing calls out of 4. The edge is in the size of the winners.</p>
   <h3>Option chain</h3>
-  <p>PCR, max pain, the strikes with the most call and put open interest (walls), ATM implied volatility and the change in open interest near the money. Each call records whether the chain agreed. The chain is not used to filter calls yet, because there is no free history to test it on; the Calls page will show whether it helps once enough live calls are logged.</p>
+  <p>The chain shows PCR, max pain, the strikes with the most call and put open interest (walls), ATM implied volatility, and the change in open interest near the money. Each call records whether the chain agreed. The chain doesn't filter calls yet, because there is no free history to test it on. The Calls page will show whether it helps once enough live calls are logged.</p>
   <h3>Costs used</h3>
-  <p>₹20 brokerage per order, STT 0.15% on the sell premium, exchange fees (NSE 0.03503%, BSE 0.0325%), SEBI fee, stamp duty 0.003% on the buy, 18% GST, and 0.5% slippage on each side. Lot sizes: NIFTY 65, SENSEX 20 (25 from January 2027 expiries).</p>
+  <p>₹20 brokerage per order, STT 0.15% on the sell premium, exchange fees (NSE 0.03503%, BSE 0.0325%), SEBI fee, stamp duty 0.003% on the buy, 18% GST, and 0.5% slippage on each side. Lot sizes are NIFTY 65 and SENSEX 20 (25 from January 2027 expiries).</p>
   <h3>Timing</h3>
-  <p>The server scans every 5 minutes; a call can reach this page a few minutes after its bar closed, and premiums move fast. Always check the live price before acting. For faster calls run <code>python run.py live</code> on your own computer, or turn on Telegram alerts.</p>
+  <p>The server scans every 5 minutes, so a call can reach this page a few minutes after its bar closed. Check the live premium before acting. Entering one bar late was tested and gave the same results. For faster calls, run <code>python run.py live</code> on your own computer or turn on Telegram alerts.</p>
   <h3>Limits</h3><ul>
-  <li>Backtest premiums are modelled (Black-Scholes with India VIX), not traded prices; expiry-day prices differ most.</li>
-  <li>Free 5-minute data goes back about 60 days; the history grows every day the daily job runs.</li>
+  <li>Backtest premiums are modelled with Black-Scholes using India VIX, not traded prices. Expiry-day prices differ most.</li>
+  <li>The long test uses NIFTY 2010–2023. The recent test uses the last 60 sessions of NIFTY and SENSEX, and grows every day.</li>
   <li>This is a research tool, not investment advice.</li></ul>`;
 }
 

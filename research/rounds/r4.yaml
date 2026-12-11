@@ -1,0 +1,24 @@
+pb_c3:
+  signals: {setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 3.0}
+pb_c3_rv08:
+  signals: {min_rv_iv: 0.8, setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 3.0}
+pb_c3_rv10:
+  signals: {min_rv_iv: 1.0, setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 3.0}
+pb_c3_rv12:
+  signals: {min_rv_iv: 1.2, setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 3.0}
+all_c3_rv10:
+  signals: {min_rv_iv: 1.0, setups: {vwap_reversion: false}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 3.0}
+late_05:
+  signals: {late_trend_min_move: 0.5, setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_pullback: false, vwap_reversion: false, late_trend: true}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 3.0}
+late_10:
+  signals: {late_trend_min_move: 1.0, setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_pullback: false, vwap_reversion: false, late_trend: true}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 3.0}
+late_05_1330:
+  signals: {late_trend_min_move: 0.5, late_trend_time: "13:30", setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_pullback: false, vwap_reversion: false, late_trend: true}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 3.0}

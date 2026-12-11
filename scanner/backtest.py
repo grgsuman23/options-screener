@@ -100,14 +100,13 @@ def full_report(cfg: dict) -> dict:
     ins, hold = period_stats(trades, cut)
 
     grid = []
-    g = cfg["exits"]["grid"]
     base = ExitRule.from_cfg(cfg)
-    for sa, tr_, trail in itertools.product(g["stop_atr"], g["target_r"], g["trail"]):
-        rule = ExitRule(sa, tr_, trail, base.trail_r, base.premium_stop)
+    for sa, tr_, ch in cfg["exits"]["grid"]:
+        rule = ExitRule(float(sa), float(tr_), True, base.trail_r, base.premium_stop, float(ch))
         tt = run(cfg, frames, vmap, rule=rule)
         a, b = period_stats(tt, cut)
-        grid.append({"rule": rule.name, "stop_atr": sa, "target_r": tr_, "trail": trail,
-                     "current": (sa, tr_, trail) == (base.stop_atr, base.target_r, base.trail),
+        grid.append({"rule": rule.name, "stop_atr": sa, "target_r": tr_, "chandelier": ch,
+                     "current": (float(sa), float(tr_), float(ch)) == (base.stop_atr, base.target_r, base.chandelier),
                      "all": stats(tt), "tuning": a, "holdout": b})
 
     ungated = run(cfg, frames, vmap, gate=False)
@@ -122,7 +121,7 @@ def full_report(cfg: dict) -> dict:
         long["by_side"] = by(lt, "side")
         long["by_expiry_day"] = by(lt, lambda t: "Expiry day" if t["expiry_day"] else "Other days")
         for row in grid:
-            rr = ExitRule(row["stop_atr"], row["target_r"], row["trail"], base.trail_r, base.premium_stop)
+            rr = ExitRule(float(row["stop_atr"]), float(row["target_r"]), True, base.trail_r, base.premium_stop, float(row["chandelier"]))
             ls = long_stats(cfg, long_df, long_v, rule=rr)
             row["long"] = {"all": ls["all"], "holdout": ls["holdout"], "years_positive": ls["years_positive"], "years": ls["years"]}
     rep = {

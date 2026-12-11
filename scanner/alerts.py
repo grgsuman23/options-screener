@@ -15,7 +15,8 @@ def _fmt(kind: str, t: dict, url: str | None) -> str:
             f"{arrow} <b>{t['index']} {int(t['strike'])} {t['side']}</b> · expiry {t['expiry']}",
             f"{t['setup_label']} at {t['time']} IST: {t['why']}",
             f"Buy near ₹{t['prem_entry']:.1f} ({t['prem_source']}) · lot {t['lot_size']}",
-            f"Index stop {t['stop_u']:.0f} · target {t['target_u']:.0f} · premium stop ₹{t['prem_stop'] or 0:.1f}",
+            f"Index stop {t['stop_u']:.0f} · " + (f"target {t['target_u']:.0f}" if t.get("target_u") else "then trail 3 ATR behind the best price")
+            + f" · premium stop ₹{t['prem_stop'] or 0:.1f}",
             f"Score {t['score']:+.0f}" + ("" if t.get("chain_agrees") is None else
                                          f" · option chain {'agrees' if t['chain_agrees'] else 'does not agree'}"),
             "Exit by 15:15 IST at the latest.",

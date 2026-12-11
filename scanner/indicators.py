@@ -122,6 +122,10 @@ def add_indicators(bars: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     t_dn = (df["high"] >= np.minimum(df["ema_s"], df["vwap"]) - 0.1 * df["atr"]).astype(int)
     df["touch_up3"] = t_up.groupby(df["date"]).transform(lambda x: x.shift(1).rolling(3, min_periods=3).max())
     df["touch_dn3"] = t_dn.groupby(df["date"]).transform(lambda x: x.shift(1).rolling(3, min_periods=3).max())
+    lr = np.log(df["close"]).diff().where(sd)
+    # realised volatility of today's 5-minute returns so far, annualised (75 bars a day, 252 days)
+    df["rv_day"] = lr.groupby(df["date"]).transform(lambda x: x.expanding(min_periods=4).std()) * np.sqrt(75 * 252)
+    df["day_ret"] = df["close"] / df["day_open"] - 1
     df["day_range_so_far"] = df.groupby("date")["high"].cummax() - df.groupby("date")["low"].cummin()
     return df
 

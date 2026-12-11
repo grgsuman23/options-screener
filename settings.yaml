@@ -1,7 +1,7 @@
 # NIFTY / SENSEX intraday options scanner: settings
 # Times are India time (IST, UTC+5:30). Nepal time is IST + 15 minutes.
 
-model_version: "1.0"
+model_version: "2.0"   # see research/MODEL_NOTES.md
 
 indices:
   NIFTY:
@@ -61,16 +61,24 @@ signals:
   min_score: 40               # trend setups need a score of at least this, in the trade's direction
   max_trades_per_day: 3       # per index
   cooldown_bars: 6            # bars to wait after a trade closes before the next one on that index
+  entry: close                # close = at the signal bar's close; next_open = one bar later (tested: same result)
   setups:
-    orb: true                 # opening-range breakout
     vwap_pullback: true       # trend pullback to EMA / VWAP, then resumption
-    ema_cross: true           # 9/21 EMA cross with momentum
-    pdh_pdl_break: true       # break of previous day's high / low
-    vwap_reversion: true      # fade a stretched move back toward VWAP (counter-trend)
+    late_trend: true          # afternoon continuation of a strong day (14:15 IST)
+    orb: false                # opening-range breakout: lost money over 2010–23 (model 1.0)
+    ema_cross: false          # 9/21 EMA cross: no edge after costs
+    pdh_pdl_break: false      # previous-day high/low break: no edge after costs
+    vwap_reversion: false     # counter-trend fade: lost money in every test
+  # Option buying pays when the index moves more than the option price assumes.
+  # Pullback calls need today's realised volatility (5-minute bars so far) to be at
+  # least 0.8x the implied volatility (India VIX).
+  min_rv_iv: 0.8
+  min_rv_iv_setups: [vwap_pullback]
+  late_trend_time: "14:15"
+  late_trend_min_move: 0.5    # day's move since the open ≥ 0.5x the move implied by VIX for one day
   reversion_stretch_atr: 2.0
   # Option-chain confirmation is logged on every live call but not used as a filter
-  # until the live record shows whether it helps (it can't be backtested: no free
-  # history of option chains).
+  # until the live record shows whether it helps (there is no free option-chain history).
   chain_filter: false
 
 strike:
@@ -78,15 +86,21 @@ strike:
   roll_on_expiry_after: "13:30"   # on expiry day after this time, use next week's expiry (not used while no entries are allowed then)
 
 exits:
-  stop_atr: 1.0               # stop on the index: entry -/+ this many 14-bar ATRs (5-min bars)
-  target_r: 2.0               # target: this many times the stop distance
-  trail_to_breakeven_r: 1.0   # once the index moves 1R in favour, the stop moves to entry
+  stop_atr: 1.5               # stop on the index: entry -/+ 1.5 x the 14-bar ATR (5-minute bars)
+  target_r: 0                 # no fixed target: winners run on the trailing stop
+  trail_to_breakeven_r: 1.0   # once the index moves one stop-distance in favour, the stop moves to entry …
+  chandelier_atr: 3.0         # … and then trails 3 ATRs behind the best price
   premium_stop: 0.35          # also exit if the option loses 35% of its entry premium
-  # Exit-rule grid tested in the backtest (stop ATR x target R x trailing on/off)
+  # Exit rules re-tested on every backtest: [stop ATR, target R (0 = none), trailing ATR (0 = breakeven only)]
   grid:
-    stop_atr: [0.75, 1.0, 1.5]
-    target_r: [1.5, 2.0, 3.0]
-    trail: [true, false]
+    - [1.5, 0, 3.0]
+    - [1.5, 0, 2.0]
+    - [1.5, 0, 4.0]
+    - [1.0, 0, 3.0]
+    - [2.0, 0, 3.0]
+    - [1.5, 2.0, 0]
+    - [1.5, 3.0, 0]
+    - [1.0, 2.0, 0]
 
 pricing:
   risk_free: 0.065

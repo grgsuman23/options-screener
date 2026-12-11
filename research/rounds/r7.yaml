@@ -1,0 +1,94 @@
+combo_a:
+  signals:
+    min_rv_iv: 0.8
+    min_rv_iv_setups:
+    - vwap_pullback
+    late_trend_min_move: 0.5
+    setups:
+      orb: false
+      ema_cross: false
+      pdh_pdl_break: false
+      vwap_pullback: true
+      vwap_reversion: false
+      late_trend: true
+  exits:
+    stop_atr: 1.5
+    target_r: 0
+    chandelier_atr: 3.0
+slip_1pct:
+  signals:
+    min_rv_iv: 0.8
+    min_rv_iv_setups:
+    - vwap_pullback
+    late_trend_min_move: 0.5
+    setups:
+      orb: false
+      ema_cross: false
+      pdh_pdl_break: false
+      vwap_pullback: true
+      vwap_reversion: false
+      late_trend: true
+  exits:
+    stop_atr: 1.5
+    target_r: 0
+    chandelier_atr: 3.0
+  costs:
+    slippage_pct: 0.01
+iv_x1_15:
+  signals:
+    min_rv_iv: 0.8
+    min_rv_iv_setups:
+    - vwap_pullback
+    late_trend_min_move: 0.5
+    setups:
+      orb: false
+      ema_cross: false
+      pdh_pdl_break: false
+      vwap_pullback: true
+      vwap_reversion: false
+      late_trend: true
+  exits:
+    stop_atr: 1.5
+    target_r: 0
+    chandelier_atr: 3.0
+  pricing:
+    iv_multiplier:
+      NIFTY: 1.15
+      SENSEX: 1.15
+next_open:
+  signals:
+    min_rv_iv: 0.8
+    min_rv_iv_setups:
+    - vwap_pullback
+    late_trend_min_move: 0.5
+    setups:
+      orb: false
+      ema_cross: false
+      pdh_pdl_break: false
+      vwap_pullback: true
+      vwap_reversion: false
+      late_trend: true
+    entry: next_open
+  exits:
+    stop_atr: 1.5
+    target_r: 0
+    chandelier_atr: 3.0
+brokerage_40:
+  signals:
+    min_rv_iv: 0.8
+    min_rv_iv_setups:
+    - vwap_pullback
+    late_trend_min_move: 0.5
+    setups:
+      orb: false
+      ema_cross: false
+      pdh_pdl_break: false
+      vwap_pullback: true
+      vwap_reversion: false
+      late_trend: true
+  exits:
+    stop_atr: 1.5
+    target_r: 0
+    chandelier_atr: 3.0
+  costs:
+    brokerage_per_order: 40

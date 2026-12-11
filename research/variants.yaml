@@ -1,8 +1,11 @@
-# Data check after the symbol filter: the round-3 leaders again
-r2_best:
-  signals: {setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
-  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 2.0}
-chand_3:
-  signals: {setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
-  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 3.0}
-base: {}
+# Model 2.0 (current settings) against model 1.0 and single-setup versions, re-run on every model change.
+model_2_0: {}
+model_1_0:
+  signals: {min_rv_iv: 0, setups: {orb: true, ema_cross: true, pdh_pdl_break: true, vwap_pullback: true, vwap_reversion: true, late_trend: false}}
+  exits: {stop_atr: 1.0, target_r: 2.0, chandelier_atr: 0}
+pullback_only:
+  signals: {setups: {late_trend: false}}
+afternoon_trend_only:
+  signals: {setups: {vwap_pullback: false}}
+no_volatility_filter:
+  signals: {min_rv_iv: 0}

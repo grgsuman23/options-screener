@@ -20,14 +20,15 @@ from .costs import round_trip
 from .expiry import weekly_expiry
 from .indicators import score_row
 
-TREND_SETUPS = ("orb", "pdh_pdl_break", "ema_cross", "vwap_pullback")
-SETUP_ORDER = ("orb", "pdh_pdl_break", "ema_cross", "vwap_pullback", "vwap_reversion")
+TREND_SETUPS = ("orb", "pdh_pdl_break", "ema_cross", "vwap_pullback", "late_trend")
+SETUP_ORDER = ("orb", "pdh_pdl_break", "ema_cross", "vwap_pullback", "late_trend", "vwap_reversion")
 SETUP_LABEL = {
     "orb": "Opening-range breakout",
     "pdh_pdl_break": "Previous-day high/low break",
     "ema_cross": "9/21 EMA cross",
     "vwap_pullback": "Trend pullback to EMA/VWAP",
     "vwap_reversion": "Stretched-move reversion to VWAP",
+    "late_trend": "Afternoon trend continuation",
 }
 
 
@@ -107,6 +108,15 @@ def detect_setups(rows, i: int, cfg: dict) -> list[tuple[str, str, str]]:
         elif r["st_dir"] == -1 and r["ema_f"] < r["ema_s"] and r["close"] < r["vwap"]:
             if r["touch_dn3"] >= 1 and r["close"] < r["p_low"] and r["close"] < r["open"]:
                 out.append(("vwap_pullback", "PE", "Downtrend bounced to the 21 EMA/VWAP and rolled over"))
+
+    if sc.get("late_trend") and end_t == hm(sg.get("late_trend_time", "14:15")):
+        # intraday momentum: a strong move since the open tends to carry into the close
+        exp_move = float(r.get("_iv") or 0.14) / np.sqrt(252)
+        k = float(sg.get("late_trend_min_move", 0.5))
+        if r["day_ret"] > k * exp_move and r["close"] > r["vwap"]:
+            out.append(("late_trend", "CE", f"Up {r['day_ret'] * 100:.2f}% since the open, above VWAP, into the close"))
+        elif r["day_ret"] < -k * exp_move and r["close"] < r["vwap"]:
+            out.append(("late_trend", "PE", f"Down {abs(r['day_ret']) * 100:.2f}% since the open, below VWAP, into the close"))
 
     if sc.get("vwap_reversion") and end_t >= dt.time(10, 30):
         k = float(sg.get("reversion_stretch_atr", 2.0))
@@ -226,9 +236,17 @@ def replay(df: pd.DataFrame, cfg: dict, index: str, vix_map: dict, trading_days:
         is_exp = expiry == r["date"]
         if is_exp and end_t > t_exp_cut:
             continue
+        r["_iv"] = iv_at(vix_map, r["ts"], cfg, index)
         setups = detect_setups(rows, i, cfg)
         if not setups:
             continue
+        min_rv = float(sig.get("min_rv_iv") or 0)
+        if min_rv:
+            gated = set(sig.get("min_rv_iv_setups") or SETUP_ORDER)
+            rv_ok = r.get("rv_day") == r.get("rv_day") and r["rv_day"] / r["_iv"] >= min_rv
+            setups = [x for x in setups if rv_ok or x[0] not in gated]
+            if not setups:
+                continue
         score, parts = score_row(r, cfg["score_weights"])
         chosen = None
         for name, side, why in setups:

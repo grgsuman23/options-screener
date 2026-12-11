@@ -47,7 +47,7 @@ def main():
             ls = backtest.long_stats(c, ldf, lv, rule=rule)
             yrs = " ".join(f"{y[2:]}:{v['avg_return'] * 100:+.0f}%" for y, v in ls["by_year"].items())
             yrs = f"ex-top1% avg {ls['all'].get('avg_ex_top1pct', 0) * 100:+.1f}% | " + yrs
-            print(line(name, ls["all"]), f"| hold avg {ls['holdout'].get('avg_return', 0)*100:+.1f}% pf {ls['holdout'].get('profit_factor')} | {sum(1 for v in ls['by_year'].values() if v.get('avg_return', 0) > 0)}/{ls['years']} yrs avg>0 | {yrs}")
+            print(line(name, ls["all"]), f"| tune avg {ls['tuning'].get('avg_return', 0)*100:+.1f}% pf {ls['tuning'].get('profit_factor')} | hold avg {ls['holdout'].get('avg_return', 0)*100:+.1f}% pf {ls['holdout'].get('profit_factor')} | {sum(1 for v in ls['by_year'].values() if v.get('avg_return', 0) > 0)}/{ls['years']} yrs avg>0 | {yrs}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,18 @@
+late_05_rv08:
+  signals: {min_rv_iv: 0.8, late_trend_min_move: 0.5, setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_pullback: false, vwap_reversion: false, late_trend: true}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 3.0}
+combo_rv08:
+  signals: {min_rv_iv: 0.8, late_trend_min_move: 0.5, setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_pullback: true, vwap_reversion: false, late_trend: true}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 3.0}
+combo_rv08_c2:
+  signals: {min_rv_iv: 0.8, late_trend_min_move: 0.5, setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_pullback: true, vwap_reversion: false, late_trend: true}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 2.0}
+combo_rv08_s2:
+  signals: {min_rv_iv: 0.8, late_trend_min_move: 0.5, setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_pullback: true, vwap_reversion: false, late_trend: true}}
+  exits: {stop_atr: 2.0, target_r: 0, chandelier_atr: 3.0}
+combo_rv08_max2:
+  signals: {max_trades_per_day: 2, min_rv_iv: 0.8, late_trend_min_move: 0.5, setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_pullback: true, vwap_reversion: false, late_trend: true}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 3.0}
+combo_rv08_noprem:
+  signals: {min_rv_iv: 0.8, late_trend_min_move: 0.5, setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_pullback: true, vwap_reversion: false, late_trend: true}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 3.0, premium_stop: 0}
