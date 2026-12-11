@@ -49,7 +49,9 @@ def live(cfg, a):
         if a.max_minutes and time.time() - start > a.max_minutes * 60:
             log("time limit reached: handing over to the next session run")
             break
-        if now.weekday() >= 5 or now.time() > dt.time(15, 32):
+        if a.force and a.max_minutes and time.time() - start > 1 and getattr(a, "_done", False):
+            break
+        if (now.weekday() >= 5 or now.time() > dt.time(15, 32)) and not a.force:
             log("market closed for the day")
             break
         if market_state(now, cfg) == "open" or a.force:
@@ -57,6 +59,7 @@ def live(cfg, a):
                 scan(cfg)
                 if a.publish:
                     _publish()
+                a._done = True
             except Exception as e:  # noqa: BLE001
                 log(f"scan failed: {e}")
         now = now_ist()

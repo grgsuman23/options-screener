@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [".github/workflows/session.yml"]   # one-off test run; removed after it passes
+    paths: [".github/workflows/session.yml"]   # one-off test run (2); removed after it passes
 
 permissions:
   contents: write
