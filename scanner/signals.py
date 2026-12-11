@@ -38,16 +38,21 @@ class ExitRule:
     trail: bool = True
     trail_r: float = 1.0
     premium_stop: float = 0.35
+    chandelier: float = 0.0          # >0: after trail_r, stop follows the best price minus this many ATRs
 
     @classmethod
     def from_cfg(cls, cfg: dict) -> "ExitRule":
         e = cfg["exits"]
-        return cls(e["stop_atr"], e["target_r"], e.get("trail_to_breakeven_r") is not None,
-                   float(e.get("trail_to_breakeven_r") or 1.0), float(e.get("premium_stop") or 0))
+        return cls(e["stop_atr"], e.get("target_r") or 0, e.get("trail_to_breakeven_r") is not None,
+                   float(e.get("trail_to_breakeven_r") or 1.0), float(e.get("premium_stop") or 0),
+                   float(e.get("chandelier_atr") or 0))
 
     @property
     def name(self) -> str:
-        return f"{self.stop_atr:g}xATR stop, {self.target_r:g}R target" + (", breakeven trail" if self.trail else "")
+        n = f"{self.stop_atr:g}xATR stop, " + (f"{self.target_r:g}R target" if self.target_r else "no target")
+        if self.trail:
+            n += f", trail {self.chandelier:g} ATR" if self.chandelier else ", breakeven trail"
+        return n
 
 
 def bar_end(ts: pd.Timestamp, minutes: int) -> dt.datetime:
@@ -204,6 +209,8 @@ def replay(df: pd.DataFrame, cfg: dict, index: str, vix_map: dict, trading_days:
 
         # 1) manage the open trade on this bar
         t = state.open_trade
+        if t is not None and t.get("_pending") and i > t["_entry_i"]:
+            _fill_next_open(t, r, cfg, vix_map, index, r_free)
         if t is not None and i > t["_entry_i"]:
             if _step(t, r, i, cfg, vix_map, index, r_free, mins, rule, end_t >= t_sq):
                 trades.append(t)
@@ -257,14 +264,18 @@ def replay(df: pd.DataFrame, cfg: dict, index: str, vix_map: dict, trading_days:
             "strike": strike, "expiry": str(expiry), "expiry_day": is_exp, "iv": round(iv, 4),
             "prem_entry": round(prem, 2), "prem_source": src,
             "delta": round(bs.delta(spot, strike, tyr, iv, r_free, side), 3),
-            "stop_u": round(spot - d * risk, 2), "target_u": round(spot + d * rule.target_r * risk, 2),
+            "stop_u": round(spot - d * risk, 2),
+            "target_u": round(spot + d * rule.target_r * risk, 2) if rule.target_r else None,
             "risk_pts": round(risk, 2), "prem_stop": round(prem * (1 - rule.premium_stop), 2) if rule.premium_stop else None,
             "qty": qty, "lot_size": lot_size(cfg, index, expiry), "exit_rule": rule.name,
             "vix": round(iv * 100 / float(cfg["pricing"].get("iv_multiplier", {}).get(index, 1.0)), 2),
             "status": "open", "mfe_pct": 0.0, "mae_pct": 0.0,
-            "_entry_i": i, "_stop": spot - d * risk, "_d": d, "_trailed": False,
+            "_entry_i": i, "_stop": spot - d * risk, "_d": d, "_trailed": False, "_best": spot,
         }
-        t["prem_target_est"] = round(bs.price(t["target_u"], strike, max(tyr - 30 / bs.YEAR_MIN, 1 / bs.YEAR_MIN), iv, r_free, side), 2)
+        t["prem_target_est"] = round(bs.price(t["target_u"], strike, max(tyr - 30 / bs.YEAR_MIN, 1 / bs.YEAR_MIN), iv, r_free, side), 2) \
+            if t["target_u"] else None
+        if sig.get("entry", "close") == "next_open":
+            t["_pending"] = True
         state.open_trade = t
         state.trades += 1
 
@@ -274,6 +285,26 @@ def replay(df: pd.DataFrame, cfg: dict, index: str, vix_map: dict, trading_days:
         for k in [k for k in t if k.startswith("_")]:
             t.pop(k)
     return trades
+
+
+def _fill_next_open(t, r, cfg, vix_map, index, r_free):
+    """Enter at the next bar's open instead of the signal bar's close (time to see the call and act)."""
+    shift = float(r["open"]) - t["spot_entry"]
+    t["spot_entry"] = round(float(r["open"]), 2)
+    t["stop_u"] = round(t["stop_u"] + shift, 2)
+    t["_stop"] += shift
+    t["_best"] = t["spot_entry"]
+    if t["target_u"]:
+        t["target_u"] = round(t["target_u"] + shift, 2)
+    if t["prem_source"] != "option chain":
+        when = r["ts"].to_pydatetime() if hasattr(r["ts"], "to_pydatetime") else r["ts"]
+        tyr = bs.years_to_expiry(when, dt.date.fromisoformat(t["expiry"]))
+        iv = iv_at(vix_map, r["ts"], cfg, index)
+        t["prem_entry"] = round(max(1.0, bs.price(t["spot_entry"], t["strike"], tyr, iv, r_free, t["side"])), 2)
+        t["iv"] = round(iv, 4)
+        if t.get("prem_stop") is not None:
+            t["prem_stop"] = round(t["prem_entry"] * (1 - float(cfg["exits"].get("premium_stop") or 0)), 2)
+    t["_pending"] = False
 
 
 def _prem(t, spot, ts_end: dt.datetime, cfg, vix_map, index, r_free, bar_ts):
@@ -301,7 +332,7 @@ def _step(t, r, i, cfg, vix_map, index, r_free, mins, rule: ExitRule, square_off
     # stop on the index (checked first: conservative when stop and target share a bar)
     if (d == 1 and r["low"] <= stop) or (d == -1 and r["high"] >= stop):
         px = min(r["open"], stop) if d == 1 else max(r["open"], stop)
-        reason = "breakeven stop" if t["_trailed"] else "stop"
+        reason = ("trailing stop" if rule.chandelier else "breakeven stop") if t["_trailed"] else "stop"
         p_stop = _prem(t, px, end, cfg, vix_map, index, r_free, r["ts"])
         floor = e * (1 - rule.premium_stop) if rule.premium_stop else 0
         # the premium stop is reached first on the way down to the index stop, unless the bar opened beyond both
@@ -315,18 +346,22 @@ def _step(t, r, i, cfg, vix_map, index, r_free, mins, rule: ExitRule, square_off
         _close(t, r, "premium stop", None, cfg, vix_map, index, r_free, mins, prem=e * (1 - rule.premium_stop))
         return True
     tgt = t["target_u"]
-    if (d == 1 and r["high"] >= tgt) or (d == -1 and r["low"] <= tgt):
+    if tgt and ((d == 1 and r["high"] >= tgt) or (d == -1 and r["low"] <= tgt)):
         px = max(r["open"], tgt) if d == 1 else min(r["open"], tgt)
         _close(t, r, "target", px, cfg, vix_map, index, r_free, mins)
         return True
     if square_off:
         _close(t, r, "time (square-off)", r["close"], cfg, vix_map, index, r_free, mins)
         return True
-    if rule.trail and not t["_trailed"]:
-        moved = (favour - t["spot_entry"]) * d
-        if moved >= rule.trail_r * t["risk_pts"]:
+    t["_best"] = max(t["_best"], favour) if d == 1 else min(t["_best"], favour)
+    if rule.trail:
+        moved = (t["_best"] - t["spot_entry"]) * d
+        if not t["_trailed"] and moved >= rule.trail_r * t["risk_pts"]:
             t["_stop"] = t["spot_entry"]
             t["_trailed"] = True
+        if t["_trailed"] and rule.chandelier:
+            ch = t["_best"] - d * rule.chandelier * t["atr"]
+            t["_stop"] = max(t["_stop"], ch) if d == 1 else min(t["_stop"], ch)
     return False
 
 

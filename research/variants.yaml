@@ -1,28 +1,27 @@
-# Round 1: which setups and filters carry the results?
 base: {}
-only_orb:
-  signals: {setups: {orb: true, vwap_pullback: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
-only_pullback:
-  signals: {setups: {orb: false, vwap_pullback: true, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
-only_ema_cross:
-  signals: {setups: {orb: false, vwap_pullback: false, ema_cross: true, pdh_pdl_break: false, vwap_reversion: false}}
-only_pdh_pdl:
-  signals: {setups: {orb: false, vwap_pullback: false, ema_cross: false, pdh_pdl_break: true, vwap_reversion: false}}
-only_reversion:
-  signals: {setups: {orb: false, vwap_pullback: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: true}}
-score_20:
-  signals: {min_score: 20}
-score_60:
-  signals: {min_score: 60}
-score_75:
-  signals: {min_score: 75}
-itm1:
+no_reversion:
+  signals: {setups: {vwap_reversion: false}}
+pullback_only:
+  signals: {setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+pullback_wide:
+  signals: {setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+  exits: {stop_atr: 1.5, target_r: 3.0}
+pullback_chand:
+  signals: {setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 2.0}
+all_wide:
+  exits: {stop_atr: 1.5, target_r: 3.0}
+all_chand:
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 2.0}
+nogate_wide:
+  signals: {min_score: -100}
+  exits: {stop_atr: 1.5, target_r: 3.0}
+itm_wide:
   strike: {choice: itm1}
-otm1:
-  strike: {choice: otm1}
-no_entry_after_1300:
-  session: {no_entry_after: "13:00"}
-no_expiry_day:
-  session: {expiry_day_no_entry_after: "09:00"}
-one_trade_a_day:
-  signals: {max_trades_per_day: 1}
+  exits: {stop_atr: 1.5, target_r: 3.0}
+pullback_chand_nextopen:
+  signals: {entry: next_open, setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 2.0}
+all_chand_nextopen:
+  signals: {entry: next_open}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 2.0}

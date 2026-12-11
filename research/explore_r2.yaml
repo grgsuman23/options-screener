@@ -1,0 +1,27 @@
+base: {}
+no_reversion:
+  signals: {setups: {vwap_reversion: false}}
+pullback_only:
+  signals: {setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+pullback_wide:
+  signals: {setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+  exits: {stop_atr: 1.5, target_r: 3.0}
+pullback_chand:
+  signals: {setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 2.0}
+all_wide:
+  exits: {stop_atr: 1.5, target_r: 3.0}
+all_chand:
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 2.0}
+nogate_wide:
+  signals: {min_score: -100}
+  exits: {stop_atr: 1.5, target_r: 3.0}
+itm_wide:
+  strike: {choice: itm1}
+  exits: {stop_atr: 1.5, target_r: 3.0}
+pullback_chand_nextopen:
+  signals: {entry: next_open, setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 2.0}
+all_chand_nextopen:
+  signals: {entry: next_open}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 2.0}

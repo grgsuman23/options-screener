@@ -1,0 +1,68 @@
+// ============================================================================
+// Reliable 5-minute schedule for the options screener
+//
+// GitHub's own timer often starts free scheduled jobs late or skips them. This
+// Apps Script timer asks GitHub to run the live scan every 5 minutes while the
+// Indian market is open, and the daily close job once after 15:30 IST.
+//
+// Setup (once, in a new Apps Script project at script.google.com):
+//   1. GitHub → Settings → Developer settings → Personal access tokens →
+//      Fine-grained tokens → Generate new token.
+//      Repository access: Only select repositories → options-screener.
+//      Permissions → Repository permissions → Actions: Read and write.
+//   2. Here: Project Settings (gear icon) → Script properties → Add property
+//      GITHUB_TOKEN = the token.
+//   3. Paste this file, save, run installScannerSchedule() once and allow access.
+// (If you already use the NEPSE screener's token, you can widen that token to
+//  include options-screener instead of making a new one.)
+// ============================================================================
+const OPT = {
+  REPO: 'grgsuman23/options-screener',
+  TZ: 'Asia/Kolkata',
+  OPEN: '09:14',          // live window, India time
+  CLOSE: '15:31',
+  DAILY_FROM: '15:45',
+  DAILY_UNTIL: '20:00',
+};
+
+function kickOptionsScanner() {
+  const now = new Date();
+  const dow = Number(Utilities.formatDate(now, OPT.TZ, 'u'));   // 1 = Mon … 7 = Sun
+  if (dow > 5) return;
+  const hm = Utilities.formatDate(now, OPT.TZ, 'HH:mm');
+  const today = Utilities.formatDate(now, OPT.TZ, 'yyyy-MM-dd');
+  const props = PropertiesService.getScriptProperties();
+  if (hm >= OPT.OPEN && hm <= OPT.CLOSE) {
+    dispatchOpt_('scan.yml');
+  } else if (hm >= OPT.DAILY_FROM && hm <= OPT.DAILY_UNTIL && props.getProperty('OPT_DAILY_DONE') !== today) {
+    if (dispatchOpt_('daily.yml')) props.setProperty('OPT_DAILY_DONE', today);
+  }
+}
+
+function installScannerSchedule() {
+  ScriptApp.getProjectTriggers()
+    .filter(t => t.getHandlerFunction() === 'kickOptionsScanner')
+    .forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('kickOptionsScanner').timeBased().everyMinutes(5).create();
+  if (!PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN')) {
+    throw new Error('Schedule installed, but GITHUB_TOKEN is not set yet: add it under Project Settings → Script properties.');
+  }
+  Logger.log('Options scanner schedule installed: every 5 minutes, ' + OPT.OPEN + '–' + OPT.CLOSE + ' IST, daily job after ' + OPT.DAILY_FROM + ' IST.');
+}
+
+function runScanNow() { dispatchOpt_('scan.yml'); }
+
+function dispatchOpt_(workflow) {
+  const token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
+  if (!token) { Logger.log('GITHUB_TOKEN not set'); return false; }
+  const res = UrlFetchApp.fetch('https://api.github.com/repos/' + OPT.REPO + '/actions/workflows/' + workflow + '/dispatches', {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+    payload: JSON.stringify({ ref: 'main' }),
+    muteHttpExceptions: true,
+  });
+  const ok = res.getResponseCode() === 204;
+  Logger.log(workflow + ': ' + (ok ? 'started' : 'failed ' + res.getResponseCode() + ' ' + res.getContentText().slice(0, 200)));
+  return ok;
+}
