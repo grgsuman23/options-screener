@@ -1,0 +1,40 @@
+Probe 2026-12-11 15:31 UTC
+
+== Yahoo 5m ^NSEI
+4496 bars, 2026-09-15 09:15:00 → 2026-12-11 15:25:00, sessions 60
+                      ts          open          high           low         close
+4493 2026-12-11 15:15:00  25909.500000  25930.349609  25909.500000  25929.099609
+4494 2026-12-11 15:20:00  25928.750000  25947.699219  25927.750000  25943.449219
+4495 2026-12-11 15:25:00  25943.349609  25953.900391  25937.400391  25942.550781
+
+== Yahoo 5m ^BSESN
+4496 bars, 2026-09-15 09:15:00 → 2026-12-11 15:25:00, sessions 60
+                      ts          open          high           low         close
+4493 2026-12-11 15:15:00  84558.820312  84591.507812  83839.773438  84590.632812
+4494 2026-12-11 15:20:00  83839.773438  84614.640625  83839.773438  84614.640625
+4495 2026-12-11 15:25:00  83839.773438  84624.398438  83839.773438  84623.687500
+
+== Yahoo 5m ^INDIAVIX
+4496 bars, 2026-09-15 09:15:00 → 2026-12-11 15:25:00, sessions 60
+                      ts     open     high      low    close
+4493 2026-12-11 15:15:00  14.7375  14.9550  14.7375  14.8625
+4494 2026-12-11 15:20:00  14.8625  14.9175  14.8550  14.9025
+4495 2026-12-11 15:25:00  14.9025  14.9125  14.8225  14.8475
+
+== NSE option chain
+expiries [datetime.date(2026, 12, 15), datetime.date(2026, 12, 22), datetime.date(2026, 12, 29), datetime.date(2027, 1, 5)]  spot 25921.8  rows 118
+sample {'strike': 25800.0, 'ce_oi': 79838, 'ce_chg_oi': -42716, 'ce_ltp': 224.35, 'ce_iv': 13.22, 'ce_vol': 4130758, 'pe_oi': 134175, 'pe_chg_oi': 39441, 'pe_ltp': 76.5, 'pe_iv': 12.56, 'pe_vol': 3311641}
+
+== BSE option chain
+FAILED: /probe_sources.py", line 21, in section
+    res = fn()
+          ^^^^
+  File "/home/runner/work/options-screener/options-screener/tools/probe_sources.py", line 49, in bse
+    ex = b.expiries()
+         ^^^^^^^^^^^^
+  File "/home/runner/work/options-screener/options-screener/scanner/data.py", line 157, in expiries
+    j = r.json()
+        ^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/requests/models.py", line 1120, in json
+    raise RequestsJSONDecodeError(e.msg, e.doc, e.pos)
+requests.exceptions.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
