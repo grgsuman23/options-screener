@@ -1,1 +1,1 @@
-[22:12:37 IST] backtest: 136 trades, made money 0.301, avg 0.1245
+[22:46:28 IST] backtest: 291 trades, made money 0.299, avg 0.0888
