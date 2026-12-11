@@ -53,12 +53,16 @@ def parse(path: Path) -> pd.DataFrame | None:
     if len(nums) < 4:
         return None
     o, h, l, c = nums[:4]
+    tick = next((c_ for c_ in raw.columns if c_ not in (dcol, tcol) and c_ not in nums), None)
     ds = raw[dcol].str.strip()
     fmt = "%Y%m%d" if re.fullmatch(r"\d{8}", ds.iloc[0]) else None
     ts = pd.to_datetime(ds + " " + raw[tcol].str.strip(), format=(fmt + " %H:%M" if fmt else None), errors="coerce") \
         if fmt and len(raw[tcol].iloc[0].strip()) <= 5 else pd.to_datetime(ds + " " + raw[tcol].str.strip(), errors="coerce", dayfirst=not fmt)
     df = pd.DataFrame({"ts": ts, "open": pd.to_numeric(raw[o], errors="coerce"), "high": pd.to_numeric(raw[h], errors="coerce"),
                        "low": pd.to_numeric(raw[l], errors="coerce"), "close": pd.to_numeric(raw[c], errors="coerce")}).dropna()
+    df["sym"] = (raw[tick].str.strip().str.upper() if tick is not None else path.stem.upper()).reindex(df.index) \
+        if tick is not None else path.stem.upper()
+    df["file"] = path.name
     return df
 
 
@@ -105,7 +109,15 @@ def main():
     m = m.merge(y.rename(columns={"open": "yo", "high": "yh", "low": "yl", "close": "yc"}), left_on="d", right_on="date", how="inner")
     ok = (m["low"] >= m["yl"] * 0.997) & (m["high"] <= m["yh"] * 1.003)
     say(f"minutes inside the official daily range: {ok.mean():.1%} of {len(m)}")
-    m = m[ok][["ts", "open", "high", "low", "close", "yc"]]
+    # keep only symbols that are NIFTY itself: nearly all their minutes sit inside NIFTY's daily range
+    m["ok"] = ok
+    by_sym = m.groupby("sym")["ok"].agg(["mean", "size"]).sort_values("size", ascending=False)
+    say("symbols (share inside range, minutes):", by_sym.head(15).round(3).to_dict("index"))
+    keep = by_sym[(by_sym["mean"] > 0.97) & (by_sym["size"] > 20000)].index.tolist()
+    if not keep:
+        keep = by_sym.index[:1].tolist()
+    say("symbols kept:", keep)
+    m = m[m["sym"].isin(keep) & m["ok"]][["ts", "open", "high", "low", "close", "yc"]]
     m = m.drop_duplicates("ts").sort_values("ts")
     m = m[m["ts"].dt.time >= pd.Timestamp("09:15").time()]               # drop pre-open prints
     # label convention per day: a day whose first minute is 09:16 is stamped at the minute's end

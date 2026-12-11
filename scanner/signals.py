@@ -326,7 +326,6 @@ def _step(t, r, i, cfg, vix_map, index, r_free, mins, rule: ExitRule, square_off
     p_fav = _prem(t, favour, end, cfg, vix_map, index, r_free, r["ts"])
     e = t["prem_entry"]
     t["mfe_pct"] = max(t["mfe_pct"], (p_fav - e) / e)
-    t["mae_pct"] = min(t["mae_pct"], (p_adv - e) / e)
 
     stop = t["_stop"]
     # stop on the index (checked first: conservative when stop and target share a bar)
@@ -350,6 +349,7 @@ def _step(t, r, i, cfg, vix_map, index, r_free, mins, rule: ExitRule, square_off
         px = max(r["open"], tgt) if d == 1 else min(r["open"], tgt)
         _close(t, r, "target", px, cfg, vix_map, index, r_free, mins)
         return True
+    t["mae_pct"] = min(t["mae_pct"], (p_adv - e) / e)      # no exit on this bar: the low point was held
     if square_off:
         _close(t, r, "time (square-off)", r["close"], cfg, vix_map, index, r_free, mins)
         return True
@@ -379,7 +379,6 @@ def _close(t, r, reason, spot_px, cfg, vix_map, index, r_free, mins, prem=None):
         "status": "closed", "exit_time": f"{end:%H:%M}", "exit_reason": reason,
         "prem_exit": round(prem, 2), "gross_rs": round(c["gross"], 2), "charges_rs": round(c["charges"] + c["slippage"], 2),
         "net_rs": round(c["net"], 2), "net_pct": round(c["net_pct"], 4),
-        "mfe_pct": round(t["mfe_pct"], 4), "mae_pct": round(t["mae_pct"], 4),
     })
-    t["mfe_pct"] = max(t["mfe_pct"], (prem - t["prem_entry"]) / t["prem_entry"])
-    t["mae_pct"] = min(t["mae_pct"], (prem - t["prem_entry"]) / t["prem_entry"])
+    t["mfe_pct"] = round(max(t["mfe_pct"], (prem - t["prem_entry"]) / t["prem_entry"]), 4)
+    t["mae_pct"] = round(min(t["mae_pct"], (prem - t["prem_entry"]) / t["prem_entry"]), 4)
