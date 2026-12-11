@@ -9,7 +9,7 @@ import pandas as pd
 
 from . import bs, chain as chainmod
 from .alerts import telegram
-from .config import DATA, DOCS_DATA, IST, NPT, hm, log, now_ist, read_json, write_json
+from .config import DATA, DOCS_DATA, IST, NPT, hm, log, lot_size, now_ist, read_json, write_json
 from .data import closed_bars, fetch_bars, fetch_chain, load_store, merge_store
 from .expiry import weekly_expiry
 from .indicators import add_indicators, score_row
@@ -146,7 +146,7 @@ def scan(cfg: dict, fetch: bool = True, chains: dict | None = None) -> dict:
                      for b in today.itertuples()],
             "setups_now": pending,
             "chain": cview, "chain_source": ch.get("source") if ch else None,
-            "lot_size": trades[0]["lot_size"] if trades else None,
+            "lot_size": lot_size(cfg, idx, expiry),
             "signals_today": [t for t in trades],
         }
         if cview:

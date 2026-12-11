@@ -254,7 +254,6 @@ function idxCard(name, x) {
   const s = x.score, pos = (s + 100) / 2;
   const bias = s >= 40 ? ['Bullish', 'up'] : s <= -40 ? ['Bearish', 'down'] : s > 10 ? ['Mildly bullish', 'up'] : s < -10 ? ['Mildly bearish', 'down'] : ['Sideways', 'amber'];
   const pl = {vwap:'VWAP', supertrend:'Supertrend', ema:'EMA', rsi:'RSI', cpr:'CPR'};
-  const setups = (x.setups_now || []).map(z => `<span class="tag ${z.side === 'CE' ? 'up' : 'down'}">${esc(z.label)} → ${z.side}</span>`).join('');
   return `<div class="card idxcard">
     <div class="row1"><span class="name">${name}</span><span class="spot num">${fmt(x.spot, 2)}</span>
       <span class="num ${cls(ch)}" style="font-size:18px">${x.prev_close ? (x.spot - x.prev_close >= 0 ? '+' : '') + fmt(x.spot - x.prev_close, 1) : ''} (${pct(ch, 2)})</span></div>
@@ -262,7 +261,7 @@ function idxCard(name, x) {
       <span class="tag ${x.supertrend > 0 ? 'up' : 'down'}">Supertrend ${x.supertrend > 0 ? 'up' : 'down'}</span>
       <span class="tag">RSI ${fmt(x.rsi)}</span><span class="tag">ATR ${fmt(x.atr, 1)}</span>
       <span class="tag ${x.expiry_day ? 'amber' : 'blue'}">${x.expiry_day ? 'Expiry day' : 'Expiry ' + x.expiry}</span>
-      ${x.lot_size ? `<span class="tag">Lot ${x.lot_size}</span>` : ''}${setups}</div>
+      ${x.lot_size ? `<span class="tag">Lot ${x.lot_size}</span>` : ''}</div>
     <div class="gauge"><i style="left:${pos}%"></i></div><div class="gl"><span>−100 bearish</span><span>0</span><span>bullish +100</span></div>
     <div class="parts">${Object.entries(x.parts).map(([k, v]) => `<div>${pl[k] || k}<b class="${cls(v)}">${v > 0 ? '+' : ''}${v.toFixed(2)}</b></div>`).join('')}</div>
     <div class="mut" style="font-size:12.5px;margin-top:8px">Day ${fmt(x.day_low, 0)}–${fmt(x.day_high, 0)} · Prev. high ${fmt(x.levels.pdh, 0)} / low ${fmt(x.levels.pdl, 0)} · ORB ${fmt(x.levels.or_low, 0)}–${fmt(x.levels.or_high, 0)} · last bar ${x.last_bar} IST</div>
