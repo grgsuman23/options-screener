@@ -62,6 +62,17 @@ def parse(path: Path) -> pd.DataFrame | None:
     return df
 
 
+def yahoo_daily(sym: str) -> pd.DataFrame:
+    r = requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{requests.utils.quote(sym)}",
+                     params={"interval": "1d", "period1": 1167609600, "period2": int(pd.Timestamp.utcnow().timestamp())},
+                     headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
+    res = r.json()["chart"]["result"][0]
+    q = res["indicators"]["quote"][0]
+    d = pd.DataFrame({"date": pd.to_datetime(res["timestamp"], unit="s", utc=True).tz_convert("Asia/Kolkata").tz_localize(None).normalize(),
+                      "open": q["open"], "high": q["high"], "low": q["low"], "close": q["close"]}).dropna()
+    return d.drop_duplicates("date")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     LOG.parent.mkdir(exist_ok=True)
@@ -87,6 +98,14 @@ def main():
     m = pd.concat(frames)
     m = m[(m["ts"] >= "2010-01-04") & (m["ts"].dt.weekday < 5)]          # 09:15 open since Jan 2010
     m = m[(m[["open", "high", "low", "close"]] > 100).all(axis=1)]
+    # Validate every minute against NIFTY's official daily range (Yahoo ^NSEI): the archive mixes in
+    # other indices' files and stray prints. A minute must sit inside that day's high-low (0.3% slack).
+    y = yahoo_daily("^NSEI")
+    m["d"] = m["ts"].dt.normalize()
+    m = m.merge(y.rename(columns={"open": "yo", "high": "yh", "low": "yl", "close": "yc"}), left_on="d", right_on="date", how="inner")
+    ok = (m["low"] >= m["yl"] * 0.997) & (m["high"] <= m["yh"] * 1.003)
+    say(f"minutes inside the official daily range: {ok.mean():.1%} of {len(m)}")
+    m = m[ok][["ts", "open", "high", "low", "close", "yc"]]
     m = m.drop_duplicates("ts").sort_values("ts")
     m = m[m["ts"].dt.time >= pd.Timestamp("09:15").time()]               # drop pre-open prints
     # label convention per day: a day whose first minute is 09:16 is stamped at the minute's end
@@ -95,11 +114,14 @@ def main():
     m.loc[first == "09:16", "ts"] = m.loc[first == "09:16", "ts"] - pd.Timedelta(minutes=1)
     m = m[(m["ts"].dt.time >= pd.Timestamp("09:15").time()) & (m["ts"].dt.time < pd.Timestamp("15:30").time())]
     m["b"] = m["ts"].dt.floor("5min")
-    five = m.groupby("b").agg(open=("open", "first"), high=("high", "max"), low=("low", "min"), close=("close", "last"), n=("close", "size"))
-    five = five[five["n"] >= 2].drop(columns="n").reset_index().rename(columns={"b": "ts"})
-    per_day = five.groupby(five["ts"].dt.date).size()
-    good = per_day[per_day >= 60].index
-    five = five[five["ts"].dt.date.isin(good)]
+    five = m.groupby("b").agg(open=("open", "first"), high=("high", "max"), low=("low", "min"), close=("close", "last"),
+                               n=("close", "size"), yc=("yc", "last"))
+    five = five[five["n"] >= 2].reset_index().rename(columns={"b": "ts"})
+    day = five.groupby(five["ts"].dt.date).agg(n=("close", "size"), last=("close", "last"), yc=("yc", "last"))
+    # keep complete days whose last 5-minute close is within 0.5% of the official close
+    good = day[(day["n"] >= 60) & ((day["last"] / day["yc"] - 1).abs() <= 0.005)].index
+    say(f"days kept: {len(good)} of {len(day)}")
+    five = five[five["ts"].dt.date.isin(good)].drop(columns=["n", "yc"])
     for c in ("open", "high", "low", "close"):
         five[c] = five[c].round(2)
     five.to_csv(OUT / "NIFTY_5m_long.csv.gz", index=False, compression="gzip")

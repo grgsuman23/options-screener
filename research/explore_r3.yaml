@@ -1,0 +1,55 @@
+# Round 3: tune around "pullback + trailing exit" (base for all: pullback only, 1.5 ATR stop, no target, 2 ATR trail)
+r2_best:
+  signals: {setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 2.0}
+chand_1_5:
+  signals: {setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 1.5}
+chand_3:
+  signals: {setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 3.0}
+stop_1:
+  signals: {setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+  exits: {stop_atr: 1.0, target_r: 0, chandelier_atr: 2.0}
+stop_2:
+  signals: {setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+  exits: {stop_atr: 2.0, target_r: 0, chandelier_atr: 2.0}
+trail_at_0_5R:
+  signals: {setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 2.0, trail_to_breakeven_r: 0.5}
+no_prem_stop:
+  signals: {setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 2.0, premium_stop: 0}
+plus_orb:
+  signals: {setups: {orb: true, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 2.0}
+plus_ema:
+  signals: {setups: {orb: false, ema_cross: true, pdh_pdl_break: false, vwap_reversion: false}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 2.0}
+plus_pdh:
+  signals: {setups: {orb: false, ema_cross: false, pdh_pdl_break: true, vwap_reversion: false}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 2.0}
+score_20:
+  signals: {min_score: 20, setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 2.0}
+score_60:
+  signals: {min_score: 60, setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 2.0}
+until_1300:
+  session: {no_entry_after: "13:00"}
+  signals: {setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 2.0}
+itm1:
+  strike: {choice: itm1}
+  signals: {setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 2.0}
+max2:
+  signals: {max_trades_per_day: 2, setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 2.0}
+max5:
+  signals: {max_trades_per_day: 5, setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 2.0}
+no_expiry_day:
+  session: {expiry_day_no_entry_after: "09:00"}
+  signals: {setups: {orb: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+  exits: {stop_atr: 1.5, target_r: 0, chandelier_atr: 2.0}

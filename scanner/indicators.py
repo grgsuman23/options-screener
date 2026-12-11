@@ -54,6 +54,11 @@ def clean_bars(df: pd.DataFrame) -> pd.DataFrame:
 
     Yahoo's SENSEX feed has stray prints, mostly in the last minutes of the day."""
     df = df.copy()
+    # isolated spikes: a bar that jumps >2% and the next bar is back near the earlier level
+    pc0, nc0 = df["close"].shift(), df["close"].shift(-1)
+    spike = ((df["close"] / pc0 - 1).abs() > 0.02) & ((nc0 / pc0 - 1).abs() < 0.005)
+    for c in ("open", "high", "low", "close"):
+        df.loc[spike, c] = pc0[spike]
     pc = df["close"].shift()
     same_day = df["ts"].dt.date == df["ts"].shift().dt.date
     jump = same_day & ((df["open"] - pc).abs() / pc > 0.004)

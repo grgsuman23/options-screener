@@ -40,6 +40,9 @@ def stats(trades: list[dict]) -> dict:
         "charges_rs": round(float(sum(t["charges_rs"] for t in tr)), 0),
         "max_drawdown_rs": round(dd, 0),
         "exits": dict(Counter(t["exit_reason"] for t in tr)),
+        # robustness: result without the best 1% of trades (is the edge broad or a few outliers?)
+        "net_ex_top1pct_rs": round(float(np.sort(rs)[: max(0, n - max(1, n // 100))].sum()), 0),
+        "avg_ex_top1pct": round(float(np.sort(pct)[: max(1, n - max(1, n // 100))].mean()), 4),
     }
 
 

@@ -183,10 +183,10 @@ canvas{width:100%;display:block}
         <div class="pagehead"><h1>Backtest</h1><p id="btHead">Loading…</p></div>
         <div id="btNotice"></div>
         <div class="grid g4" id="btKpis"></div>
-        <div class="grid g2" style="margin-top:14px">
-          <div class="card"><h2>Tuning period vs hold-out</h2><div class="scroll" id="btSplit"></div></div>
-          <div class="card"><h2>Profit per lot <span class="sub">cumulative ₹, after costs</span></h2><canvas id="eqChart" height="260"></canvas><div class="legend" id="eqLegend"></div></div>
-        </div>
+        <div class="card" style="margin-top:14px"><h2>Tuning period vs hold-out <span class="sub">last 60 sessions, NIFTY and SENSEX</span></h2><div class="scroll" id="btSplit"></div></div>
+        <div class="card" style="margin-top:14px"><h2>Profit per lot <span class="sub">cumulative ₹, after costs, last 60 sessions</span></h2><canvas id="eqChart" height="260"></canvas><div class="legend" id="eqLegend"></div></div>
+        <div class="card" style="margin-top:14px" id="longCard"><h2>Long test: NIFTY year by year <span class="sub" id="longSub"></span></h2><div class="scroll" id="longYears"></div>
+          <canvas id="longEq" height="220" style="margin-top:12px"></canvas><div class="scroll" id="longSetup" style="margin-top:12px"></div></div>
         <div class="card" style="margin-top:14px"><h2>By setup <span class="sub">whole period · hold-out</span></h2><div class="scroll" id="btSetup"></div></div>
         <div class="grid g2" style="margin-top:14px">
           <div class="card"><h2>By index and side</h2><div class="scroll" id="btIdx"></div></div>
@@ -210,6 +210,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;
 const fmt = (v, d = 0) => v == null || isNaN(v) ? '–' : Number(v).toLocaleString('en-IN', {minimumFractionDigits: d, maximumFractionDigits: d});
 const pct = (v, d = 1) => v == null ? '–' : (v > 0 ? '+' : '') + (v * 100).toFixed(d) + '%';
 const cls = v => v == null ? '' : v > 0 ? 'up' : v < 0 ? 'down' : '';
+const rate = (v, d = 0) => v == null ? '–' : (v * 100).toFixed(d) + '%';
 const rs = v => v == null ? '–' : (v < 0 ? '−₹' : '₹') + fmt(Math.abs(v));
 const css = n => getComputedStyle(document.body).getPropertyValue(n).trim();
 const SETUP = {orb:'Opening-range breakout', pdh_pdl_break:'Prev-day high/low break', ema_cross:'9/21 EMA cross', vwap_pullback:'Trend pullback', vwap_reversion:'VWAP reversion'};
@@ -224,7 +225,8 @@ document.querySelectorAll('.navbtn[data-page]').forEach(b => b.onclick = () => {
   document.querySelectorAll('main > section').forEach(s => s.classList.toggle('hide', s.id !== 'page-' + b.dataset.page));
   location.hash = b.dataset.page; renderAll();
 });
-if (location.hash) { const b = document.querySelector(`.navbtn[data-page="${location.hash.slice(1)}"]`); if (b) b.click(); }
+function fromHash() { const b = document.querySelector(`.navbtn[data-page="${location.hash.slice(1)}"]`); if (b && !b.classList.contains('on')) b.click(); }
+window.addEventListener('hashchange', fromHash); if (location.hash) fromHash();
 
 async function get(u) { try { const r = await fetch(u + '?t=' + Date.now()); return r.ok ? r.json() : null; } catch { return null; } }
 async function load() {
@@ -297,8 +299,8 @@ function renderLive() {
   renderChain(x);
   const td = x.signals_today || [];
   $('#todaySub').textContent = `${curIdx} · ${x.date}`;
-  $('#todayCalls').innerHTML = td.length ? `<table class="tbl"><tr><th>Time</th><th class="l">Call</th><th class="l">Setup</th><th>Entry</th><th>Exit</th><th class="l">Result</th><th>Net / lot</th></tr>` +
-    td.map(t => `<tr><td>${t.time}</td><td class="l"><b class="${t.side === 'CE' ? 'up' : 'down'}">${fmt(t.strike)} ${t.side}</b></td><td class="l">${SETUP[t.setup]}</td><td>₹${fmt(t.prem_entry, 1)}</td><td>${t.prem_exit ? '₹' + fmt(t.prem_exit, 1) : '–'}</td><td class="l">${t.status === 'open' ? 'open' : esc(t.exit_reason) + ' ' + t.exit_time}</td><td class="${cls(t.net_rs)}">${t.net_rs != null ? rs(t.net_rs) : '–'}</td></tr>`).join('') + '</table>' : '<div class="empty">No calls today on this index.</div>';
+  $('#todayCalls').innerHTML = td.length ? `<table class="tbl"><tr><th>Time</th><th class="l">Call</th><th class="l">Setup</th><th>Entry → exit</th><th class="l">Result</th><th>Net / lot</th></tr>` +
+    td.map(t => `<tr><td>${t.time}</td><td class="l"><b class="${t.side === 'CE' ? 'up' : 'down'}">${fmt(t.strike)} ${t.side}</b></td><td class="l">${SETUP[t.setup]}</td><td>₹${fmt(t.prem_entry, 1)}${t.prem_exit ? ' → ₹' + fmt(t.prem_exit, 1) : ''}</td><td class="l">${t.status === 'open' ? 'open' : esc(t.exit_reason) + ' ' + t.exit_time}</td><td class="${cls(t.net_rs)}">${t.net_rs != null ? rs(t.net_rs) : '–'}</td></tr>`).join('') + '</table>' : '<div class="empty">No calls today on this index.</div>';
 }
 
 function renderChain(x) {
@@ -352,13 +354,15 @@ function drawChart(cv, x) {
   (x.signals_today || []).forEach(t => {
     const end = t.time; let i = bars.findIndex(b => { const [h, m] = b.t.split(':').map(Number); const e = h * 60 + m + 5; return `${String(Math.floor(e / 60)).padStart(2, '0')}:${String(e % 60).padStart(2, '0')}` === end; });
     if (i < 0) return;
-    const ce = t.side === 'CE', y = Y(t.spot_entry);
-    g.fillStyle = ce ? css('--up') : css('--down'); g.beginPath();
-    if (ce) { g.moveTo(X(i), y + 6); g.lineTo(X(i) - 7, y + 18); g.lineTo(X(i) + 7, y + 18); } else { g.moveTo(X(i), y - 6); g.lineTo(X(i) - 7, y - 18); g.lineTo(X(i) + 7, y - 18); }
-    g.fill();
+    const ce = t.side === 'CE', y = ce ? Y(bars[i].l) + 6 : Y(bars[i].h) - 6, s = ce ? 1 : -1;
+    g.fillStyle = ce ? css('--up') : css('--down'); g.strokeStyle = css('--text'); g.lineWidth = 1.5; g.beginPath();
+    g.moveTo(X(i), y); g.lineTo(X(i) - 8, y + 14 * s); g.lineTo(X(i) + 8, y + 14 * s); g.closePath();
+    g.fill(); g.stroke(); g.lineWidth = 1;
+    g.fillStyle = css('--text'); g.font = '600 11px Barlow, sans-serif'; g.fillText(t.side, X(i) - 8, y + (ce ? 27 : -18));
     if (t.status === 'closed' && t.spot_exit) {
       const j = idxOf(t.exit_time); const k = j < 0 ? bars.length - 1 : Math.max(0, j - 1);
-      g.fillStyle = t.net_rs > 0 ? css('--up') : css('--down'); g.fillRect(X(k) - 4, Y(t.spot_exit) - 4, 8, 8);
+      g.fillStyle = t.net_rs > 0 ? css('--up') : css('--down'); g.strokeStyle = css('--text'); g.lineWidth = 1.5;
+      g.fillRect(X(k) - 5, Y(t.spot_exit) - 5, 10, 10); g.strokeRect(X(k) - 5, Y(t.spot_exit) - 5, 10, 10); g.lineWidth = 1;
     } else if (t.status === 'open') {
       g.setLineDash([3, 3]); g.strokeStyle = css('--down'); g.beginPath(); g.moveTo(X(i), Y(t.stop_u)); g.lineTo(W - pad.r, Y(t.stop_u)); g.stroke();
       g.strokeStyle = css('--up'); g.beginPath(); g.moveTo(X(i), Y(t.target_u)); g.lineTo(W - pad.r, Y(t.target_u)); g.stroke(); g.setLineDash([]);
@@ -368,8 +372,8 @@ function drawChart(cv, x) {
 
 function statRow(label, s, extra = '') {
   if (!s || !s.trades) return `<tr><td class="l">${label}</td><td>0</td><td colspan="8" class="l faint">no trades</td></tr>`;
-  return `<tr ${extra}><td class="l">${label}</td><td>${s.trades}</td><td>${pct(s.made_money, 0)}</td><td class="${cls(s.avg_return)}">${pct(s.avg_return)}</td>
-    <td class="up">${pct(s.avg_best_held, 0)}</td><td class="down">${pct(s.avg_worst_held, 0)}</td><td>${s.win_loss ?? '–'}</td><td>${s.breakeven_rate != null ? pct(s.breakeven_rate, 0) : '–'}</td>
+  return `<tr ${extra}><td class="l">${label}</td><td>${s.trades}</td><td>${rate(s.made_money)}</td><td class="${cls(s.avg_return)}">${pct(s.avg_return)}</td>
+    <td class="up">${pct(s.avg_best_held, 0)}</td><td class="down">${pct(s.avg_worst_held, 0)}</td><td>${s.win_loss ?? '–'}</td><td>${rate(s.breakeven_rate)}</td>
     <td>${s.profit_factor ?? '–'}</td><td class="${cls(s.net_rs)}">${rs(s.net_rs)}</td></tr>`;
 }
 const statHead = first => `<tr><th class="l">${first}</th><th>Trades</th><th>Made money</th><th>Avg return</th><th>Avg best</th><th>Avg worst</th><th>Win : loss</th><th>Break-even</th><th>Profit factor</th><th>Net / lot</th></tr>`;
@@ -378,7 +382,7 @@ const statTable = (first, obj, label = k => k) => `<table class="tbl">${statHead
 function kpis(s, el, label) {
   if (!s || !s.trades) { $(el).innerHTML = `<div class="card empty" style="grid-column:1/-1">No ${label} yet.</div>`; return; }
   $(el).innerHTML = [
-    ['Made money', pct(s.made_money, 0), `${s.trades} trades over ${s.days} sessions · break-even ${pct(s.breakeven_rate, 0)}`],
+    ['Made money', rate(s.made_money), `${s.trades} trades over ${s.days} sessions · break-even ${rate(s.breakeven_rate)}`],
     ['Average return', `<span class="${cls(s.avg_return)}">${pct(s.avg_return)}</span>`, `on premium · per trade ${rs(s.per_trade_rs)} per lot`],
     ['Win : loss', s.win_loss ?? '–', `avg win ${pct(s.avg_win_pct)} · avg loss ${pct(s.avg_loss_pct)}`],
     ['Net per lot', `<span class="${cls(s.net_rs)}">${rs(s.net_rs)}</span>`, `after ${rs(s.charges_rs)} charges · worst drawdown ${rs(s.max_drawdown_rs)}`],
@@ -424,13 +428,21 @@ function renderBacktest() {
   $('#btIdx').innerHTML = `<table class="tbl">${statHead('Group')}${[B.by_index, B.by_side, B.by_index_setup].map(o => Object.entries(o).map(([k, s]) => statRow(k.replace(/· (\w+)/, (m, a) => '· ' + (SETUP[a] || a)), s)).join('')).join('')}</table>`;
   $('#btTime').innerHTML = `<table class="tbl">${statHead('Group')}${[B.by_time, B.by_vix, B.by_expiry_day].map(o => Object.entries(o).map(([k, s]) => statRow(k, s)).join('')).join('')}</table>`;
   $('#btGrid').innerHTML = `<table class="tbl"><tr><th class="l">Exit rule</th><th>Trades</th><th>Made money</th><th>Avg return</th><th>Win : loss</th><th>Net / lot</th><th>Hold-out made money</th><th>Hold-out avg</th><th>Hold-out net</th></tr>` +
-    B.exit_grid.map(r => `<tr class="${r.current ? 'hl' : ''}"><td class="l">${esc(r.rule)}</td><td>${r.all.trades}</td><td>${pct(r.all.made_money, 0)}</td><td class="${cls(r.all.avg_return)}">${pct(r.all.avg_return)}</td><td>${r.all.win_loss ?? '–'}</td><td class="${cls(r.all.net_rs)}">${rs(r.all.net_rs)}</td>
-      <td>${pct(r.holdout.made_money, 0)}</td><td class="${cls(r.holdout.avg_return)}">${pct(r.holdout.avg_return)}</td><td class="${cls(r.holdout.net_rs)}">${rs(r.holdout.net_rs)}</td></tr>`).join('') + '</table>';
+    B.exit_grid.map(r => `<tr class="${r.current ? 'hl' : ''}"><td class="l">${esc(r.rule)}</td><td>${r.all.trades}</td><td>${rate(r.all.made_money)}</td><td class="${cls(r.all.avg_return)}">${pct(r.all.avg_return)}</td><td>${r.all.win_loss ?? '–'}</td><td class="${cls(r.all.net_rs)}">${rs(r.all.net_rs)}</td>
+      <td>${rate(r.holdout.made_money)}</td><td class="${cls(r.holdout.avg_return)}">${pct(r.holdout.avg_return)}</td><td class="${cls(r.holdout.net_rs)}">${rs(r.holdout.net_rs)}</td></tr>`).join('') + '</table>';
   const cols = {NIFTY: '#4A88E8', SENSEX: '#ED1B24'};
   const ser = Object.keys(B.equity).filter(k => k !== 'all').map(k => ({data: B.equity[k], col: cols[k] || '#999', w: 1.6}));
   ser.push({data: B.equity.all, col: css('--text'), w: 2.4});
   if (!$('#page-backtest').classList.contains('hide')) drawEquity($('#eqChart'), ser);
   $('#eqLegend').innerHTML = `<span><i style="background:${css('--text')}"></i>Both</span>` + Object.keys(cols).map(k => `<span><i style="background:${cols[k]}"></i>${k}</span>`).join('');
+  const LG = B.long;
+  $('#longCard').classList.toggle('hide', !LG);
+  if (LG) {
+    $('#longSub').textContent = `${LG.period.sessions} sessions, ${LG.period.from} to ${LG.period.to} · same model, premiums modelled from that day's VIX · profitable in ${LG.years_positive} of ${LG.years} years`;
+    $('#longYears').innerHTML = `<table class="tbl">${statHead('Year')}${Object.entries(LG.by_year).map(([k, v]) => statRow(k, v)).join('')}${statRow('Tuning (before ' + LG.holdout_from + ')', LG.tuning, 'class="hl"')}${statRow('Hold-out', LG.holdout, 'class="hl"')}${statRow('All years', LG.all, 'class="hl"')}</table>`;
+    if (!$('#page-backtest').classList.contains('hide')) drawEquity($('#longEq'), [{data: LG.equity, col: css('--blue'), w: 2}]);
+    $('#longSetup').innerHTML = statTable('Setup (all years)', LG.by_setup, k => SETUP[k] || k);
+  }
   const tr = [...(B.trades || [])].reverse().slice(0, 150);
   $('#btTrades').innerHTML = `<table class="tbl"><tr><th class="l">Date</th><th>Time</th><th class="l">Call</th><th class="l">Setup</th><th>Score</th><th>Entry</th><th>Exit</th><th class="l">Result</th><th>Best</th><th>Worst</th><th>Net / lot</th></tr>` +
     tr.map(t => `<tr><td class="l">${t.date}</td><td>${t.time}</td><td class="l"><b class="${t.side === 'CE' ? 'up' : 'down'}">${t.index} ${fmt(t.strike)} ${t.side}</b></td><td class="l">${SETUP[t.setup]}</td><td>${fmt(t.score)}</td><td>₹${fmt(t.prem_entry, 1)}</td><td>₹${fmt(t.prem_exit, 1)}</td><td class="l">${esc(t.exit_reason)} ${t.exit_time || ''}</td><td class="up">${pct(t.mfe_pct, 0)}</td><td class="down">${pct(t.mae_pct, 0)}</td><td class="${cls(t.net_rs)}">${rs(t.net_rs)}</td></tr>`).join('') + '</table>';
