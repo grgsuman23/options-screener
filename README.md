@@ -7,7 +7,7 @@ It is built like the NEPSE Screener: a Python engine run by GitHub Actions, a da
 
 ## What it does
 
-Every 5 minutes while the market is open (09:15–15:30 IST, which is 09:30–15:45 Nepal time) it:
+One GitHub Actions job (`session.yml`) runs through each trading day and scans about 40 seconds after every 5-minute bar closes (09:15–15:30 IST, which is 09:30–15:45 Nepal time). No outside timer is needed. Each scan:
 
 1. Pulls 5-minute bars for NIFTY, SENSEX and India VIX (Yahoo Finance) and the NIFTY option chain (NSE).
 2. Works out the indicators: the session average price (a VWAP proxy, because an index has no volume), 9/21 EMA, RSI, ATR, Supertrend, opening range, the previous day's high/low/close and its pivot range (CPR).
@@ -35,15 +35,15 @@ See `settings.yaml`; every rule is a setting. Model history and test results are
 
 1. **Pages:** Settings → Pages → Build and deployment → Source: *Deploy from a branch* → Branch `main`, folder `/docs` → Save.
 2. **Actions write access:** Settings → Actions → General → Workflow permissions → *Read and write permissions* → Save.
-3. **Reliable 5-minute schedule:** GitHub's own scheduler often runs late. Put `apps_script/ScannerKicker.gs` in a Google Apps Script project and follow the steps at the top of that file.
+3. **Schedule:** nothing to do. `session.yml` starts at 09:00 IST, and backup start times every 30 minutes cover late or skipped GitHub timers. `apps_script/ScannerKicker.gs` is an optional extra backup.
 4. **Telegram alerts (optional):** create a bot with @BotFather, then add the repository secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`.
-5. **Fastest signals (optional):** on your own computer run `pip install -r requirements.txt`, then `python run.py live --every 60` and `python run.py serve`, and open http://localhost:8000.
+5. **On your own computer (optional):** run `pip install -r requirements.txt`, then `python run.py live` and `python run.py serve`, and open http://localhost:8000.
 
 ## Commands
 
 ```
 python run.py scan          one live scan
-python run.py live          keep scanning while the market is open
+python run.py live          scan after every 5-minute bar until 15:32 IST (--publish commits each scan)
 python run.py daily         after-close job
 python run.py history       60 days of 5-minute bars
 python run.py backtest      backtest → docs/data/backtest.json

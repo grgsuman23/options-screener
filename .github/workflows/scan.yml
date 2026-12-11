@@ -1,11 +1,8 @@
 name: Live scan
 
-# Every 5 minutes while the market is open (09:15–15:30 IST = 03:45–10:00 UTC), Mon–Fri.
-# GitHub often starts scheduled runs late or skips them; the Apps Script timer in
-# apps_script/ScannerKicker.gs dispatches this workflow reliably.
+# One scan, run by hand (Actions → Live scan → Run workflow).
+# The all-day scanning is done by session.yml.
 on:
-  schedule:
-    - cron: "*/5 3-10 * * 1-5"
   workflow_dispatch:
 
 permissions:

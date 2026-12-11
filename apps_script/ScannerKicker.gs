@@ -1,9 +1,11 @@
 // ============================================================================
-// Reliable 5-minute schedule for the options screener
+// OPTIONAL backup timer for the options screener — not needed for normal use.
 //
-// GitHub's own timer often starts free scheduled jobs late or skips them. This
-// Apps Script timer asks GitHub to run the live scan every 5 minutes while the
-// Indian market is open, and the daily close job once after 15:30 IST.
+// The all-day scanning runs inside GitHub itself (.github/workflows/session.yml),
+// with several start times so a late GitHub timer doesn't matter. Install this only
+// if you ever see a whole morning with no scans: every 30 minutes during market
+// hours it asks GitHub to (re)start the session (a duplicate just waits in the
+// queue), and it starts the daily close job once after 15:45 IST.
 //
 // Setup (once, in a new Apps Script project at script.google.com):
 //   1. GitHub → Settings → Developer settings → Personal access tokens →
@@ -32,8 +34,8 @@ function kickOptionsScanner() {
   const hm = Utilities.formatDate(now, OPT.TZ, 'HH:mm');
   const today = Utilities.formatDate(now, OPT.TZ, 'yyyy-MM-dd');
   const props = PropertiesService.getScriptProperties();
-  if (hm >= OPT.OPEN && hm <= OPT.CLOSE) {
-    dispatchOpt_('scan.yml');
+  if (hm >= OPT.OPEN && hm <= OPT.CLOSE && Number(hm.slice(3)) % 30 < 5) {
+    dispatchOpt_('session.yml');
   } else if (hm >= OPT.DAILY_FROM && hm <= OPT.DAILY_UNTIL && props.getProperty('OPT_DAILY_DONE') !== today) {
     if (dispatchOpt_('daily.yml')) props.setProperty('OPT_DAILY_DONE', today);
   }
@@ -51,6 +53,7 @@ function installScannerSchedule() {
 }
 
 function runScanNow() { dispatchOpt_('scan.yml'); }
+function startSessionNow() { dispatchOpt_('session.yml'); }
 
 function dispatchOpt_(workflow) {
   const token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');

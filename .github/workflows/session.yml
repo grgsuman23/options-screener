@@ -1,0 +1,45 @@
+name: Live session
+
+# One job runs through the whole trading day and scans ~40 seconds after every
+# 5-minute bar closes, publishing each scan. No outside timer is needed.
+#
+# GitHub may start scheduled runs late, so several start times are listed. Only one
+# session runs at a time: a later start waits in the queue and takes over if the
+# running one stops (a GitHub job can run for at most 6 hours, so the morning job
+# hands over around 14:50 IST). A queued run that starts after the close exits at once.
+on:
+  schedule:
+    - cron: "30 3 * * 1-5"      # 09:00 IST
+    - cron: "45 3 * * 1-5"      # 09:15 IST
+    - cron: "0,30 4-9 * * 1-5"  # every 30 min, 09:30–15:00 IST (backups / hand-over)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/session.yml"]   # one-off test run; removed after it passes
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scanner-session
+  cancel-in-progress: false
+
+jobs:
+  session:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Scan all session
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          git config user.name "options-scanner-bot"
+          git config user.email "actions@users.noreply.github.com"
+          python run.py live --publish --max-minutes ${{ github.event_name == 'push' && '1 --force' || '345' }}

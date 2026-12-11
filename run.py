@@ -1,7 +1,7 @@
 """NIFTY / SENSEX intraday options scanner.
 
   python run.py scan                 one live scan (bars, option chain, calls, journal, dashboard data)
-  python run.py live --every 60      keep scanning every N seconds while the market is open (run on your PC)
+  python run.py live                 keep scanning just after every 5-minute bar close until 15:32 IST
   python run.py daily                after the close: 60 days of bars, settle the journal, backtest
   python run.py history              download the last 60 days of 5-minute bars
   python run.py backtest             backtest on stored bars → docs/data/backtest.json
@@ -20,12 +20,64 @@ import yaml
 from scanner.config import ROOT, load_settings, log, now_ist, write_json
 
 
+def _publish():
+    """Commit and push the scan output (used by the all-day GitHub Actions session)."""
+    import subprocess
+    run_ = lambda *c: subprocess.run(list(c), capture_output=True, text=True)
+    run_("git", "add", "data", "docs/data")
+    if run_("git", "diff", "--cached", "--quiet").returncode == 0:
+        return
+    run_("git", "commit", "-m", f"Scan {now_ist():%H:%M} IST")
+    for _ in range(3):
+        run_("git", "pull", "--rebase", "--autostash")
+        if run_("git", "push").returncode == 0:
+            return
+        time.sleep(5)
+    log("push failed")
+
+
+def live(cfg, a):
+    """Scan just after every 5-minute bar closes, from the open until 15:32 IST.
+
+    --every N scans every N seconds instead of at bar closes."""
+    import datetime as dt
+    from scanner.pipeline import market_state, scan
+    start = time.time()
+    lag = 40                      # seconds after the bar close, so the data source has the bar
+    while True:
+        now = now_ist()
+        if a.max_minutes and time.time() - start > a.max_minutes * 60:
+            log("time limit reached: handing over to the next session run")
+            break
+        if now.weekday() >= 5 or now.time() > dt.time(15, 32):
+            log("market closed for the day")
+            break
+        if market_state(now, cfg) == "open" or a.force:
+            try:
+                scan(cfg)
+                if a.publish:
+                    _publish()
+            except Exception as e:  # noqa: BLE001
+                log(f"scan failed: {e}")
+        now = now_ist()
+        if a.every:
+            wait = max(15, a.every)
+        else:
+            nxt = now.replace(second=0, microsecond=0) + dt.timedelta(minutes=5 - now.minute % 5)
+            if now.time() < dt.time(9, 15):
+                nxt = now.replace(hour=9, minute=20, second=0, microsecond=0)
+            wait = max(5, (nxt - now).total_seconds() + lag)
+        time.sleep(wait)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["scan", "live", "daily", "history", "backtest", "research", "serve", "demo"])
     ap.add_argument("arg", nargs="?")
-    ap.add_argument("--every", type=int, default=60)
+    ap.add_argument("--every", type=int, default=0, help="live: scan every N seconds instead of at each bar close")
     ap.add_argument("--force", action="store_true", help="scan even when the market is closed")
+    ap.add_argument("--publish", action="store_true", help="live: commit and push docs/data after every scan (GitHub Actions)")
+    ap.add_argument("--max-minutes", type=int, default=0, help="live: stop after this many minutes (0 = until the close)")
     a = ap.parse_args(argv)
     cfg = load_settings()
 
@@ -37,18 +89,7 @@ def main(argv=None):
             return
         scan(cfg)
     elif a.cmd == "live":
-        from scanner.pipeline import market_state, scan
-        while True:
-            st = market_state(now_ist(), cfg)
-            if st == "open" or a.force:
-                try:
-                    scan(cfg)
-                except Exception as e:  # noqa: BLE001
-                    log(f"scan failed: {e}")
-            elif st == "closed" and now_ist().hour >= 15:
-                log("market closed for the day")
-                break
-            time.sleep(max(15, a.every))
+        live(cfg, a)
     elif a.cmd == "daily":
         from scanner.pipeline import daily
         daily(cfg)
