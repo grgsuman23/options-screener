@@ -8,6 +8,7 @@
   python run.py research [file]      run setting variants → research/results.json
   python run.py serve                open the dashboard at http://localhost:8000
   python run.py demo                 synthetic data, for testing without internet
+  python run.py alert-test           send a test Telegram message
 """
 from __future__ import annotations
 
@@ -75,7 +76,7 @@ def live(cfg, a):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["scan", "live", "daily", "history", "backtest", "research", "serve", "demo"])
+    ap.add_argument("cmd", choices=["scan", "live", "daily", "history", "backtest", "research", "serve", "demo", "alert-test"])
     ap.add_argument("arg", nargs="?")
     ap.add_argument("--every", type=int, default=0, help="live: scan every N seconds instead of at each bar close")
     ap.add_argument("--force", action="store_true", help="scan even when the market is closed")
@@ -114,6 +115,18 @@ def main(argv=None):
         h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT / "docs"))
         print("Dashboard: http://localhost:8000")
         http.server.ThreadingHTTPServer(("", 8000), h).serve_forever()
+    elif a.cmd == "alert-test":
+        import os
+        import requests
+        tok, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
+        if not tok or not chat:
+            sys.exit("TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID secret is missing")
+        r = requests.post(f"https://api.telegram.org/bot{tok}/sendMessage", timeout=15, json={
+            "chat_id": chat, "parse_mode": "HTML",
+            "text": "✅ <b>Options Screener</b>: Telegram alerts are working.\nYou'll get a message for each new call and when it closes."})
+        print(r.status_code, r.text[:300])
+        if r.status_code != 200:
+            sys.exit(1)
     elif a.cmd == "demo":
         from tools.make_demo_data import main as demo
         demo()
