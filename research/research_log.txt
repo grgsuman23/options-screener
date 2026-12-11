@@ -1,3 +1,5 @@
-[21:59:59 IST] r2_best: 234 trades, avg 0.1448
-[22:00:11 IST] chand_3: 219 trades, avg 0.1414
-[22:00:22 IST] base: 333 trades, avg 0.0061
+[22:08:16 IST] model_2_0: 136 trades, avg 0.1245
+[22:08:33 IST] model_1_0: 333 trades, avg 0.0061
+[22:08:57 IST] pullback_only: 111 trades, avg 0.1557
+[22:09:23 IST] afternoon_trend_only: 43 trades, avg -0.0135
+[22:09:39 IST] no_volatility_filter: 224 trades, avg 0.1363
