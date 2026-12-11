@@ -1,0 +1,111 @@
+# NIFTY / SENSEX intraday options scanner: settings
+# Times are India time (IST, UTC+5:30). Nepal time is IST + 15 minutes.
+
+model_version: "1.0"
+
+indices:
+  NIFTY:
+    yahoo: "^NSEI"
+    exchange: NSE
+    strike_step: 50
+    lot_size: 65
+    # [first expiry date with the new size, new size]
+    lot_size_changes: []
+    expiry_weekday: 1          # Tuesday (Mon = 0). Holidays move expiry to the previous trading day.
+  SENSEX:
+    yahoo: "^BSESN"
+    exchange: BSE
+    strike_step: 100
+    lot_size: 20
+    lot_size_changes: [["2027-01-01", 25]]   # BSE circular: 25 from January 2027 expiries
+    expiry_weekday: 3          # Thursday
+
+vix_symbol: "^INDIAVIX"
+
+# Known exchange holidays (YYYY-MM-DD). Only used to move a computed expiry to the
+# previous trading day when the live option chain is unavailable; the backtest finds
+# holidays from the price data itself.
+holidays: []
+
+session:
+  open: "09:15"
+  close: "15:30"
+  bar_minutes: 5
+  opening_range_bars: 3        # 09:15–09:30
+  no_entry_before: "09:30"
+  no_entry_after: "14:30"
+  orb_valid_until: "13:00"
+  square_off: "15:15"          # all trades are closed by this bar
+  expiry_day_no_entry_after: "13:30"   # gamma gets wild late on expiry day
+
+indicators:
+  ema_fast: 9
+  ema_slow: 21
+  rsi: 14
+  atr: 14
+  supertrend_period: 10
+  supertrend_mult: 3.0
+
+# Trend score (-100 bearish … +100 bullish), built only from the index's own price
+# action so the backtest tests exactly what runs live. Weights sum to 100.
+score_weights:
+  vwap: 25          # price vs session average price (index has no volume, so this is a time-weighted VWAP proxy)
+  supertrend: 20
+  ema: 20
+  rsi: 15
+  cpr: 20           # price vs previous day's central pivot range
+
+signals:
+  min_score: 40               # trend setups need a score of at least this, in the trade's direction
+  max_trades_per_day: 3       # per index
+  cooldown_bars: 6            # bars to wait after a trade closes before the next one on that index
+  setups:
+    orb: true                 # opening-range breakout
+    vwap_pullback: true       # trend pullback to EMA / VWAP, then resumption
+    ema_cross: true           # 9/21 EMA cross with momentum
+    pdh_pdl_break: true       # break of previous day's high / low
+    vwap_reversion: true      # fade a stretched move back toward VWAP (counter-trend)
+  reversion_stretch_atr: 2.0
+  # Option-chain confirmation is logged on every live call but not used as a filter
+  # until the live record shows whether it helps (it can't be backtested: no free
+  # history of option chains).
+  chain_filter: false
+
+strike:
+  choice: atm                 # atm | itm1 | otm1
+  roll_on_expiry_after: "13:30"   # on expiry day after this time, use next week's expiry (not used while no entries are allowed then)
+
+exits:
+  stop_atr: 1.0               # stop on the index: entry -/+ this many 14-bar ATRs (5-min bars)
+  target_r: 2.0               # target: this many times the stop distance
+  trail_to_breakeven_r: 1.0   # once the index moves 1R in favour, the stop moves to entry
+  premium_stop: 0.35          # also exit if the option loses 35% of its entry premium
+  # Exit-rule grid tested in the backtest (stop ATR x target R x trailing on/off)
+  grid:
+    stop_atr: [0.75, 1.0, 1.5]
+    target_r: [1.5, 2.0, 3.0]
+    trail: [true, false]
+
+pricing:
+  risk_free: 0.065
+  iv_source: vix              # backtest: India VIX as the option's implied volatility
+  iv_multiplier: {NIFTY: 1.0, SENSEX: 1.0}
+  min_iv: 0.08
+
+# Indian F&O charges for buying options (per order). Check against your broker.
+costs:
+  brokerage_per_order: 20
+  stt_sell: 0.0015            # 0.15% of sell premium (from 1 Apr 2026)
+  exchange_txn: {NSE: 0.0003503, BSE: 0.000325}
+  sebi_per_crore: 10
+  stamp_buy: 0.00003
+  gst: 0.18
+  slippage_pct: 0.005         # 0.5% of premium on each side (bid-ask + fill)
+
+tracking:
+  lots: 1                     # results are shown per lot
+
+alerts:
+  telegram: true              # needs TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID secrets
+
+dashboard_url: "https://grgsuman23.github.io/options-screener/"

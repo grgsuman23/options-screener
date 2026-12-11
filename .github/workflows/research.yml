@@ -1,0 +1,49 @@
+name: Backtest and research
+
+# Runs when the model changes (or by hand): refreshes 60 days of 5-minute bars,
+# backtests the current model, runs the variants in research/variants.yaml and
+# commits the results.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scanner/**"
+      - "settings.yaml"
+      - "research/variants.yaml"
+      - "tools/probe_sources.py"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scanner-data
+  cancel-in-progress: false
+
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Probe data sources
+        run: python tools/probe_sources.py || true
+      - name: 60 days of 5-minute bars
+        run: python run.py history
+      - name: Backtest current model
+        run: python run.py backtest
+      - name: Research variants
+        run: python run.py research
+      - name: Commit results
+        run: |
+          git config user.name "options-scanner-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/bars docs/data research
+          git diff --cached --quiet || git commit -m "Backtest $(TZ=Asia/Kolkata date '+%Y-%m-%d %H:%M') IST"
+          git pull --rebase --autostash || true
+          git push

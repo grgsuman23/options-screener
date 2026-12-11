@@ -1,0 +1,28 @@
+# Round 1: which setups and filters carry the results?
+base: {}
+only_orb:
+  signals: {setups: {orb: true, vwap_pullback: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+only_pullback:
+  signals: {setups: {orb: false, vwap_pullback: true, ema_cross: false, pdh_pdl_break: false, vwap_reversion: false}}
+only_ema_cross:
+  signals: {setups: {orb: false, vwap_pullback: false, ema_cross: true, pdh_pdl_break: false, vwap_reversion: false}}
+only_pdh_pdl:
+  signals: {setups: {orb: false, vwap_pullback: false, ema_cross: false, pdh_pdl_break: true, vwap_reversion: false}}
+only_reversion:
+  signals: {setups: {orb: false, vwap_pullback: false, ema_cross: false, pdh_pdl_break: false, vwap_reversion: true}}
+score_20:
+  signals: {min_score: 20}
+score_60:
+  signals: {min_score: 60}
+score_75:
+  signals: {min_score: 75}
+itm1:
+  strike: {choice: itm1}
+otm1:
+  strike: {choice: otm1}
+no_entry_after_1300:
+  session: {no_entry_after: "13:00"}
+no_expiry_day:
+  session: {expiry_day_no_entry_after: "09:00"}
+one_trade_a_day:
+  signals: {max_trades_per_day: 1}
