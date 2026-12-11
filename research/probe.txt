@@ -1,4 +1,4 @@
-Probe 2026-12-11 16:34 UTC
+Probe 2026-12-11 16:40 UTC
 
 == Yahoo 5m ^NSEI
 4496 bars, 2026-09-15 09:15:00 → 2026-12-11 15:25:00, sessions 60
@@ -26,7 +26,7 @@ expiries [datetime.date(2026, 12, 15), datetime.date(2026, 12, 22), datetime.dat
 sample {'strike': 25800.0, 'ce_oi': 79838, 'ce_chg_oi': -42716, 'ce_ltp': 224.35, 'ce_iv': 13.22, 'ce_vol': 4130758, 'pe_oi': 134175, 'pe_chg_oi': 39441, 'pe_ltp': 76.5, 'pe_iv': 12.56, 'pe_vol': 3311641}
 
 == BSE option chain
-expiry HTTP 403 text/html: '<HTML><HEAD>\n<TITLE>Access Denied</TITLE>\n</HEAD><BODY>\n<H1>Access Denied</H1>\n \nYou don\'t have permission to access "http&#58;&#47;&#47;api&#46;bseindia&#46;com&#47;BseIndiaAPI&#47;api&#47;ddlExpiry&#95;IV&#47;w&#63;" on this server.<P>\nReference&#32;&#35;18&#46;5b0c3417&#46;1797006849&#46;717c6a4d'
+expiry HTTP 403 text/html: '<HTML><HEAD>\n<TITLE>Access Denied</TITLE>\n</HEAD><BODY>\n<H1>Access Denied</H1>\n \nYou don\'t have permission to access "http&#58;&#47;&#47;api&#46;bseindia&#46;com&#47;BseIndiaAPI&#47;api&#47;ddlExpiry&#95;IV&#47;w&#63;" on this server.<P>\nReference&#32;&#35;18&#46;8e15d617&#46;1797007224&#46;2309095e'
 https://api.bseindia.com/BseIndiaAPI/api/ddlExpiry_IV/w?ProductType=IO&scrip_cd=1 -> 403 '<HTML><HEAD>\n<TITLE>Access Denied</TITLE>\n</HEAD><BODY>\n<H1>Access Denied</H1>\n \nYou don\'t have permission to access "http&#58;&#47;&#47;api&#46;bseindia&#46;com&#47;BseIndiaAPI&#47;api&#47;ddlExpiry&'
 https://api.bseindia.com/BseIndiaAPI/api/ddlExpiry_Opt/w?scrip_cd=1 -> 403 '<HTML><HEAD>\n<TITLE>Access Denied</TITLE>\n</HEAD><BODY>\n<H1>Access Denied</H1>\n \nYou don\'t have permission to access "http&#58;&#47;&#47;api&#46;bseindia&#46;com&#47;BseIndiaAPI&#47;api&#47;ddlExpiry&'
 https://www.bseindia.com/markets/Derivatives/DeriReports/DeriOptionchain.html -> 200 '<!DOCTYPE html><html lang="en" data-critters-container=""><head>\n    <meta charset="utf-8">\n    <title>\n      LIVE Stock/Share Market | Indian Stock/Share Market LIVE | BSE SENSEX | BSE (formerly Bomb'
