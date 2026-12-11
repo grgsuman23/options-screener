@@ -67,7 +67,9 @@ def main():
     LOG.parent.mkdir(exist_ok=True)
     if not SRC.exists():
         subprocess.run(["git", "clone", "--depth", "1", "https://github.com/aeron7/nifty-banknifty-intraday-data.git", str(SRC)], check=True)
-    files = sorted(p for p in SRC.rglob("*") if p.is_file() and re.search(r"nifty", p.name, re.I) and not re.search(r"bank", p.name, re.I))
+    # spot index files only: no Bank Nifty, no futures (NIFTY_F1 …)
+    files = sorted(p for p in SRC.rglob("*") if p.is_file() and re.search(r"nifty", p.name, re.I)
+                   and not re.search(r"bank|_f\d|fut", p.name, re.I))
     say(f"{len(files)} NIFTY files; first {[str(p.relative_to(SRC)) for p in files[:3]]}; last {[str(p.relative_to(SRC)) for p in files[-3:]]}")
     if files:
         say("sample lines:", files[0].read_text(errors="ignore").splitlines()[:3])
@@ -82,13 +84,15 @@ def main():
     if not frames:
         LOG.write_text("\n".join(lines))
         sys.exit(1)
-    m = pd.concat(frames).drop_duplicates("ts").sort_values("ts")
-    m = m[m["ts"].dt.weekday < 5]
-    # label convention: if most days start at 09:16 the stamps mark the minute's end
-    first = m.groupby(m["ts"].dt.date)["ts"].min().dt.strftime("%H:%M").value_counts()
-    say("first stamp of day:", first.head(3).to_dict())
-    if first.index[0] == "09:16":
-        m["ts"] = m["ts"] - pd.Timedelta(minutes=1)
+    m = pd.concat(frames)
+    m = m[(m["ts"] >= "2010-01-04") & (m["ts"].dt.weekday < 5)]          # 09:15 open since Jan 2010
+    m = m[(m[["open", "high", "low", "close"]] > 100).all(axis=1)]
+    m = m.drop_duplicates("ts").sort_values("ts")
+    m = m[m["ts"].dt.time >= pd.Timestamp("09:15").time()]               # drop pre-open prints
+    # label convention per day: a day whose first minute is 09:16 is stamped at the minute's end
+    first = m.groupby(m["ts"].dt.date)["ts"].transform("min").dt.strftime("%H:%M")
+    say("first stamp of day:", m.groupby(m["ts"].dt.date)["ts"].min().dt.strftime("%H:%M").value_counts().head(4).to_dict())
+    m.loc[first == "09:16", "ts"] = m.loc[first == "09:16", "ts"] - pd.Timedelta(minutes=1)
     m = m[(m["ts"].dt.time >= pd.Timestamp("09:15").time()) & (m["ts"].dt.time < pd.Timestamp("15:30").time())]
     m["b"] = m["ts"].dt.floor("5min")
     five = m.groupby("b").agg(open=("open", "first"), high=("high", "max"), low=("low", "min"), close=("close", "last"), n=("close", "size"))
@@ -103,7 +107,7 @@ def main():
     say("sessions per year:", five.groupby(five["ts"].dt.year)["ts"].apply(lambda s: s.dt.date.nunique()).to_dict())
 
     r = requests.get("https://query1.finance.yahoo.com/v8/finance/chart/%5EINDIAVIX",
-                     params={"interval": "1d", "range": "max"}, headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
+                     params={"interval": "1d", "period1": 1199145600, "period2": int(pd.Timestamp.utcnow().timestamp())}, headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
     res = r.json()["chart"]["result"][0]
     v = pd.DataFrame({"date": pd.to_datetime(res["timestamp"], unit="s", utc=True).tz_convert("Asia/Kolkata").date,
                       "close": res["indicators"]["quote"][0]["close"]}).dropna()

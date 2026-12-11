@@ -19,6 +19,8 @@ def years_to_expiry(now: dt.datetime, expiry: dt.date, close: dt.time = dt.time(
 
 def price(spot: float, strike: float, t: float, vol: float, r: float, kind: str) -> float:
     vol = max(vol, 1e-4)
+    if spot <= 0 or strike <= 0:
+        return 0.0
     if t <= 0:
         return max(0.0, spot - strike) if kind == "CE" else max(0.0, strike - spot)
     sq = vol * math.sqrt(t)
@@ -31,6 +33,8 @@ def price(spot: float, strike: float, t: float, vol: float, r: float, kind: str)
 
 def delta(spot: float, strike: float, t: float, vol: float, r: float, kind: str) -> float:
     vol = max(vol, 1e-4)
+    if spot <= 0 or strike <= 0:
+        return 0.0
     sq = vol * math.sqrt(max(t, 1e-9))
     d1 = (math.log(spot / strike) + (r + vol * vol / 2) * t) / sq
     return _ncdf(d1) if kind == "CE" else _ncdf(d1) - 1
