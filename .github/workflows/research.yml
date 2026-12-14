@@ -12,6 +12,7 @@ on:
       - "research/variants.yaml"
       - "tools/probe_sources.py"
       - "tools/fetch_long_history.py"
+      - "tools/fetch_hf_history.py"
   workflow_dispatch:
 
 permissions:
@@ -36,6 +37,9 @@ jobs:
         run: python tools/probe_sources.py || true
       - name: Long histories (built once per index)
         run: python tools/fetch_long_history.py || true
+      - name: 2021–2026 history from Hugging Face (once)
+        run: |
+          test -f data/history/hf_spot.done || { pip install huggingface_hub pyarrow && python tools/fetch_hf_history.py; } || true
       - name: 60 days of 5-minute bars
         run: python run.py history
       - name: Backtest current model
