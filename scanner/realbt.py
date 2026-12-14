@@ -306,6 +306,45 @@ def buy_option(m: Market, day: Day, p: dict, b_entry: int, side: str) -> dict | 
             "reason": reason, "vix": day.vix}
 
 
+def debit_spread(m: Market, day: Day, p: dict, b_entry: int, side: str) -> dict | None:
+    """Buy the ATM option and sell one `width` strikes further out (bull call / bear put spread).
+    Stop when the spread loses `sl` of its cost; take profit at `tp` of the maximum profit."""
+    ix = bar_of(p.get("exit", dt.time(15, 15)))
+    sp = day.spot["close"][b_entry]
+    if np.isnan(sp) or b_entry >= ix:
+        return None
+    t = 0 if side == "CE" else 1
+    d = 1 if side == "CE" else -1
+    atm = round(sp / m.step) * m.step
+    w = int(p.get("width", 3))
+    kb, ks = day.k(atm), day.k(atm + d * w * m.step)
+    if kb is None or ks is None:
+        return None
+    eb, es = _px(day, "c", t, kb, b_entry), _px(day, "c", t, ks, b_entry)
+    if np.isnan(eb) or np.isnan(es):
+        return None
+    debit = eb - es
+    if debit < 3:
+        return None
+    qty = m.lot(day.date)
+    maxp = w * m.step - debit
+    stop, tgt = debit * (1 - p.get("sl", 0.4)), debit + p.get("tp", 0.6) * maxp
+    xb_, xs_, reason = None, None, "time"
+    for b in range(b_entry + 1, ix + 1):
+        val = _px(day, "c", t, kb, b) - _px(day, "c", t, ks, b)
+        if val <= stop or val >= tgt:
+            xb_, xs_, reason = _px(day, "c", t, kb, b), _px(day, "c", t, ks, b), ("stop" if val <= stop else "target")
+            break
+    if xb_ is None:
+        xb_, xs_ = _px(day, "c", t, kb, ix), _px(day, "c", t, ks, ix)
+    gross = ((xb_ - eb) + (es - xs_)) * qty
+    cost = leg_cost(m.cfg, m.exchange, eb, xb_, qty) + leg_cost(m.cfg, m.exchange, xs_, es, qty)
+    net = gross - cost
+    return {"date": str(day.date), "dte": day.dte, "entry_bar": b_entry, "side": side, "debit": round(debit, 2),
+            "gross": gross, "cost": cost, "net": net, "margin": debit * qty, "ret_margin": net / (debit * qty),
+            "reason": reason, "vix": day.vix}
+
+
 # ---------------------------------------------------------------- running and scoring
 def day_filter(day: Day, f: dict) -> bool:
     if not f:
@@ -344,9 +383,9 @@ def run(m: Market, kind: str, p: dict, start=None, end=None, signals=None) -> pd
             r = credit_spread(m, day, p)
             if r:
                 out.append(r)
-        elif kind == "buy":
+        elif kind in ("buy", "debit"):
             for b, side in (signals or {}).get(d, []):
-                r = buy_option(m, day, p, b, side)
+                r = buy_option(m, day, p, b, side) if kind == "buy" else debit_spread(m, day, p, b, side)
                 if r:
                     out.append(r)
     return pd.DataFrame(out)
