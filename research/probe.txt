@@ -1,10 +1,10 @@
-Probe 2026-12-14 14:54 UTC
+Probe 2026-12-14 15:09 UTC
 
 == Yahoo 5m ^NSEI
 4496 bars, 2026-09-16 09:15:00 → 2026-12-14 15:25:00, sessions 60
                       ts          open          high           low         close
 4493 2026-12-14 15:15:00  25853.500000  25869.949219  25850.599609  25865.449219
-4494 2026-12-14 15:20:00  25865.550781  25870.949219  25861.550781  25864.449219
+4494 2026-12-14 15:20:00  25864.699219  25870.949219  25861.550781  25864.550781
 4495 2026-12-14 15:25:00  25865.099609  25887.699219  25864.000000  25885.849609
 
 == Yahoo 5m ^BSESN
@@ -26,7 +26,7 @@ expiries [datetime.date(2026, 12, 15), datetime.date(2026, 12, 22), datetime.dat
 sample {'strike': 25800.0, 'ce_oi': 76714, 'ce_chg_oi': -3124, 'ce_ltp': 148.4, 'ce_iv': 10.27, 'ce_vol': 3503613, 'pe_oi': 138403, 'pe_chg_oi': 4228, 'pe_ltp': 51.85, 'pe_iv': 19.71, 'pe_vol': 8677507}
 
 == BSE option chain
-expiry HTTP 403 text/html: '<HTML><HEAD>\n<TITLE>Access Denied</TITLE>\n</HEAD><BODY>\n<H1>Access Denied</H1>\n \nYou don\'t have permission to access "http&#58;&#47;&#47;api&#46;bseindia&#46;com&#47;BseIndiaAPI&#47;api&#47;ddlExpiry&#95;IV&#47;w&#63;" on this server.<P>\nReference&#32;&#35;18&#46;e4d11102&#46;1797260060&#46;7bb8e770'
+expiry HTTP 403 text/html: '<HTML><HEAD>\n<TITLE>Access Denied</TITLE>\n</HEAD><BODY>\n<H1>Access Denied</H1>\n \nYou don\'t have permission to access "http&#58;&#47;&#47;api&#46;bseindia&#46;com&#47;BseIndiaAPI&#47;api&#47;ddlExpiry&#95;IV&#47;w&#63;" on this server.<P>\nReference&#32;&#35;18&#46;3a0c3417&#46;1797260993&#46;9bc4f961'
 https://api.bseindia.com/BseIndiaAPI/api/ddlExpiry_IV/w?ProductType=IO&scrip_cd=1 -> 403 '<HTML><HEAD>\n<TITLE>Access Denied</TITLE>\n</HEAD><BODY>\n<H1>Access Denied</H1>\n \nYou don\'t have permission to access "http&#58;&#47;&#47;api&#46;bseindia&#46;com&#47;BseIndiaAPI&#47;api&#47;ddlExpiry&'
 https://api.bseindia.com/BseIndiaAPI/api/ddlExpiry_Opt/w?scrip_cd=1 -> 403 '<HTML><HEAD>\n<TITLE>Access Denied</TITLE>\n</HEAD><BODY>\n<H1>Access Denied</H1>\n \nYou don\'t have permission to access "http&#58;&#47;&#47;api&#46;bseindia&#46;com&#47;BseIndiaAPI&#47;api&#47;ddlExpiry&'
 https://www.bseindia.com/markets/Derivatives/DeriReports/DeriOptionchain.html -> 200 '<!DOCTYPE html><html lang="en" data-critters-container=""><head>\n    <meta charset="utf-8">\n    <title>\n      LIVE Stock/Share Market | Indian Stock/Share Market LIVE | BSE SENSEX | BSE (formerly Bomb'
