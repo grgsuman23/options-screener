@@ -1,0 +1,41 @@
+name: Build option-price panel
+
+# Builds 5-minute real option prices (near the money, 2021–2026) for research and uploads them as
+# release assets (tag data-options-v1). Runs when the builder changes, or by hand.
+on:
+  push:
+    branches: [main]
+    paths: ["tools/build_option_panel.py"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas numpy pyarrow huggingface_hub
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-options-v1
+      - run: python tools/build_option_panel.py NIFTY SENSEX
+      - name: Upload as release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view data-options-v1 >/dev/null 2>&1 || gh release create data-options-v1 --title "Research data: option prices" --notes "5-minute real option prices for research (from thetrademarkk/india-index-options-1m, CC BY-NC 4.0). Not for redistribution."
+          gh release upload data-options-v1 build/*.parquet --clobber
+      - name: Commit summary
+        run: |
+          git config user.name "options-scanner-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add research/option_panel.txt
+          git diff --cached --quiet || git commit -m "Option panel summary"
+          for i in 1 2 3; do git pull --rebase -X theirs --autostash && git push && break; git rebase --abort 2>/dev/null; sleep 5; done
