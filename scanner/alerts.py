@@ -24,6 +24,8 @@ def _fmt(kind: str, t: dict, url: str | None) -> str:
     else:
         lines = [f"⏹ <b>{t['index']} {int(t['strike'])} {t['side']}</b> closed at {t['exit_time']}: {t['exit_reason']}",
                  f"₹{t['prem_entry']:.1f} → ₹{t['prem_exit']:.1f} · net ₹{t['net_rs']:,.0f} per lot ({t['net_pct'] * 100:+.1f}%)"]
+    if kind == "new" and cfg.get("model_warning"):
+        lines.append("⚠️ " + cfg["model_warning"])
     if url:
         lines.append(url)
     return "\n".join(lines)

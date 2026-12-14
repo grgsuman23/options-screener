@@ -70,6 +70,25 @@ Five changes suited to monthly options were tried: volatility filter at 1.0 and 
 
 The likely reason: a monthly option has much more time value and less gamma than a weekly one, so a typical intraday move earns a much smaller percentage on the premium, and costs take a bigger share. Both indices are set to `calls: false`: the dashboard shows their chart, score and option chain, but makes no calls. The daily backtest keeps tracking them.
 
+## Real option prices, 2021–2026 (14 Dec 2026): model 2.0 fails
+
+The history was extended to July 2026 from the Hugging Face dataset thetrademarkk/india-index-options-1m (licence CC BY-NC 4.0). It has 1-minute index prices for NIFTY, Bank Nifty and SENSEX, every minute checked against the official daily range, plus traded option prices per expiry. Each backtest call from May 2021 was re-priced with the option's own 1-minute trades. Entry and exit times come from the model; the premium stop and the best and worst points while held come from the option's own prices.
+
+| Index | Calls priced | Real prices: made money / avg / PF | Same calls, modelled prices: avg / PF |
+|---|---|---|---|
+| NIFTY | 1,049 | 27% / −1.8% / **0.86** | +3.6% / 1.24 |
+| SENSEX | 610 | 27% / +0.8% / **0.93** | +8.2% / 1.31 |
+| Bank Nifty | 408 | 24% / −1.4% / **0.89** | −0.5% / 1.02 |
+
+- **Real premiums cost more than the model assumed.** The median entry premium was 11% above the model for NIFTY and 18% above for SENSEX: weekly ATM options trade at a higher implied volatility than India VIX.
+- **Winners are smaller with real prices.** Win : loss fell from 3.8 to 2.3 for NIFTY.
+- **By year (NIFTY, real prices):** 2021 PF 1.20, 2022 0.75, 2023 0.68, 2024 1.03, 2025 0.92, 2026 0.57.
+- Index-wise tuning can't fix a gap this size. The modelled backtest was optimistic for every index.
+
+Live calls carry a "paper-trade only" warning (`model_warning` in settings.yaml) until a model passes on real prices.
+
+**Next:** rebuild and tune on real option prices directly (tuning 2021–2024, hold-out 2025–2026). Real premiums sitting above VIX-fair value also suggests testing hedged option selling (credit spreads) on quiet days.
+
 ## Open items
 
 - Check live results after about 100 calls (roughly 6–8 weeks). Compare the live premium against the modelled premium.

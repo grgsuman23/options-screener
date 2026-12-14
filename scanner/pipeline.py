@@ -64,7 +64,8 @@ def scan(cfg: dict, fetch: bool = True, chains: dict | None = None) -> dict:
     mins = int(cfg["session"]["bar_minutes"])
     snapshot = {"generated_at": now.strftime("%Y-%m-%d %H:%M:%S"),
                 "generated_npt": now.astimezone(NPT).strftime("%H:%M"),
-                "market": state, "model_version": cfg.get("model_version"), "indices": {}}
+                "market": state, "model_version": cfg.get("model_version"),
+                "model_warning": cfg.get("model_warning"), "indices": {}}
     vix = stores.get("VIX")
     if vix is not None and len(vix):
         vt = vix[vix["ts"].dt.date == vix["ts"].iloc[-1].date()]

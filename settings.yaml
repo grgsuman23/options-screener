@@ -2,6 +2,8 @@
 # Times are India time (IST, UTC+5:30). Nepal time is IST + 15 minutes.
 
 model_version: "2.0"   # see research/MODEL_NOTES.md
+# Shown on the dashboard and in every Telegram call until a model passes the real-price backtest.
+model_warning: "Paper-trade only: model 2.0 lost money on real option prices 2021–2026 (NIFTY PF 0.86, SENSEX 0.93)."
 
 indices:
   NIFTY:

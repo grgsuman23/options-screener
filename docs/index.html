@@ -185,6 +185,9 @@ canvas{width:100%;display:block}
         <div class="grid g4" id="btKpis"></div>
         <div class="card" style="margin-top:14px"><h2>Tuning period vs hold-out <span class="sub">last 60 sessions, all indices</span></h2><div class="scroll" id="btSplit"></div></div>
         <div class="card" style="margin-top:14px"><h2>Profit per lot <span class="sub">cumulative ₹, after costs, last 60 sessions</span></h2><canvas id="eqChart" height="260"></canvas><div class="legend" id="eqLegend"></div></div>
+        <div class="card" style="margin-top:14px" id="realCard"><div class="tabs" id="realTabs"></div><h2>Real option prices <span class="sub" id="realSub"></span></h2>
+          <div class="grid g4" id="realKpis" style="margin-bottom:12px"></div><div class="scroll" id="realYears"></div>
+          <canvas id="realEq" height="200" style="margin-top:12px"></canvas></div>
         <div class="card" style="margin-top:14px" id="longCard"><div class="tabs" id="longTabs"></div><h2>Long test year by year <span class="sub" id="longSub"></span></h2><div class="scroll" id="longYears"></div>
           <canvas id="longEq" height="220" style="margin-top:12px"></canvas><div class="scroll" id="longSetup" style="margin-top:12px"></div></div>
         <div class="card" style="margin-top:14px"><h2>By setup <span class="sub">whole period · hold-out</span></h2><div class="scroll" id="btSetup"></div></div>
@@ -285,6 +288,7 @@ function renderLive() {
   if (!L || !L.indices) { $('#idxCards').innerHTML = '<div class="card empty">No scan has run yet. The first live scan runs at the next market open.</div>'; return; }
   const notes = [];
   if (L.demo) notes.push('<div class="notice red">Demo data: synthetic prices for testing the screen.</div>');
+  if (L.model_warning) notes.push(`<div class="notice red"><b>${esc(L.model_warning)}</b></div>`);
   const noChain = Object.values(L.indices).filter(x => !x.chain).length;
   if (L.market === 'open' && noChain) notes.push('<div class="notice">Option chain not reachable from the server on this scan: premiums are model estimates (Black-Scholes with India VIX). Check the live price before you act.</div>');
   $('#liveNotice').innerHTML = notes.join('');
@@ -437,6 +441,23 @@ function renderBacktest() {
   ser.push({data: B.equity.all, col: css('--text'), w: 2.4});
   if (!$('#page-backtest').classList.contains('hide')) drawEquity($('#eqChart'), ser);
   $('#eqLegend').innerHTML = `<span><i style="background:${css('--text')}"></i>All</span>` + Object.keys(cols).filter(k => B.equity[k]).map(k => `<span><i style="background:${cols[k]}"></i>${k}</span>`).join('');
+  const RP = B.real_premiums || {};
+  $('#realCard').classList.toggle('hide', !Object.keys(RP).length);
+  if (Object.keys(RP).length) {
+    if (!RP[window.realIdx]) window.realIdx = Object.keys(RP)[0];
+    const R = RP[window.realIdx];
+    $('#realTabs').innerHTML = Object.keys(RP).map(k => `<button class="tab ${k === window.realIdx ? 'on' : ''}" data-r="${k}">${k}${(B.calls_on || []).includes(k) ? '' : ' (watch)'}</button>`).join('');
+    document.querySelectorAll('#realTabs .tab').forEach(b => b.onclick = () => { window.realIdx = b.dataset.r; renderBacktest(); });
+    $('#realSub').textContent = `${window.realIdx} · ${R.period.from} to ${R.period.to} · ${R.priced} of ${R.trades_model} backtest calls priced from actual 1-minute option trades (median entry price ${pct(R.entry_gap_pct)} vs the model)`;
+    const k = (a, b, c) => `<div class="card kpi"><div class="lab">${a}</div><div class="val num">${b}</div><div class="note">${c}</div></div>`;
+    $('#realKpis').innerHTML = k('Made money', rate(R.real.made_money), `model on the same calls ${rate(R.model_same_trades.made_money)}`) +
+      k('Average return', `<span class="${cls(R.real.avg_return)}">${pct(R.real.avg_return)}</span>`, `model ${pct(R.model_same_trades.avg_return)}`) +
+      k('Profit factor', R.real.profit_factor ?? '–', `model ${R.model_same_trades.profit_factor ?? '–'} · Win : loss ${R.real.win_loss ?? '–'}`) +
+      k('Net per lot', `<span class="${cls(R.real.net_rs)}">${rs(R.real.net_rs)}</span>`, `${R.real.trades} calls · worst drawdown ${rs(R.real.max_drawdown_rs)}`);
+    const yrs = Object.keys(R.by_year_real);
+    $('#realYears').innerHTML = `<table class="tbl">${statHead('Year (real prices)')}${yrs.map(y => statRow(y, R.by_year_real[y])).join('')}${statRow('All', R.real, 'class="hl"')}${statRow('Same calls, model prices', R.model_same_trades)}</table>`;
+    if (!$('#page-backtest').classList.contains('hide')) drawEquity($('#realEq'), [{data: R.equity || [], col: css('--blue'), w: 2}]);
+  }
   const LBI = B.long_by_index && Object.keys(B.long_by_index).length ? B.long_by_index : (B.long ? {NIFTY: B.long} : {});
   if (!LBI[window.longIdx]) window.longIdx = Object.keys(LBI)[0];
   const LG = LBI[window.longIdx];
