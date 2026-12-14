@@ -1,5 +1,5 @@
 Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
-[19:38:55 IST] real premiums NIFTY: 1049 of 1075 trades priced
-[19:41:24 IST] real premiums SENSEX: 610 of 818 trades priced
-[19:43:14 IST] real premiums BANKNIFTY: 408 of 1241 trades priced
-[19:49:23 IST] backtest: 135 trades, made money 0.304, avg 0.1276
+[20:27:23 IST] real premiums NIFTY: 1049 of 1075 trades priced
+[20:28:12 IST] real premiums SENSEX: 610 of 818 trades priced
+[20:29:15 IST] real premiums BANKNIFTY: 408 of 1241 trades priced
+[20:34:12 IST] backtest: 290 trades, made money 0.3, avg 0.0901
