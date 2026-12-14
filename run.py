@@ -30,7 +30,8 @@ def _publish():
         return
     run_("git", "commit", "-m", f"Scan {now_ist():%H:%M} IST")
     for _ in range(3):
-        run_("git", "pull", "--rebase", "--autostash")
+        if run_("git", "pull", "--rebase", "-X", "theirs", "--autostash").returncode != 0:
+            run_("git", "rebase", "--abort")
         if run_("git", "push").returncode == 0:
             return
         time.sleep(5)

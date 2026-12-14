@@ -131,10 +131,22 @@ def full_report(cfg: dict) -> dict:
 
     ungated = run(cfg, frames, vmap, gate=False, indices=calls_on)
     long, long_by_index = None, {}
+    from . import realprice
+    real = {}
     for li in long_indices(cfg):
         ldf_, lv_ = load_long(cfg, li)
         ls_ = long_stats(cfg, ldf_, lv_, index=li)
         lt_ = ls_.pop("_trades")
+        if realprice.available() and li in realprice.SYMBOL:
+            try:
+                rt, rs_ = realprice.reprice([t for t in lt_ if t["date"] >= "2021-05-01"], li, cfg,
+                                            float(cfg["exits"].get("premium_stop") or 0))
+                rs_["equity"] = equity_curve(rt)[::3]
+                rs_["trades"] = rt[-300:]
+                real[li] = rs_
+                log(f"real premiums {li}: {rs_['priced']} of {rs_['trades_model']} trades priced")
+            except Exception as e:  # noqa: BLE001
+                log(f"real premiums {li} failed: {e!r}")
         ls_["equity"] = equity_curve(lt_)[::5]
         ls_["by_expiry_day"] = by(lt_, lambda t: "Expiry day" if t["expiry_day"] else "Other days")
         long_by_index[li] = ls_
@@ -177,6 +189,7 @@ def full_report(cfg: dict) -> dict:
         "trades": trades[-400:],
         "long": long,
         "long_by_index": long_by_index,
+        "real_premiums": real,
         "calls_on": calls_on,
         "notes": [
             "Option premiums are modelled with Black-Scholes using India VIX as the implied volatility (Bank Nifty and FinNifty: VIX scaled by their 20-day volatility relative to NIFTY); real fills differ, most on expiry day.",

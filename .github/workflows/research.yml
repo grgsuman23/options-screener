@@ -42,8 +42,17 @@ jobs:
           test -f data/history/hf_spot.done || { pip install huggingface_hub pyarrow && python tools/fetch_hf_history.py; } || true
       - name: 60 days of 5-minute bars
         run: python run.py history
+      - name: Cache option-price files
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-options-v1
       - name: Backtest current model
-        run: python run.py backtest 2> >(tee research/backtest_log.txt >&2)
+        env:
+          REAL_PREMIUMS: "1"
+        run: |
+          pip install huggingface_hub pyarrow
+          python run.py backtest 2> >(tee research/backtest_log.txt >&2)
         continue-on-error: true
       - name: Research variants
         run: python run.py research 2> >(tee research/research_log.txt >&2)
@@ -55,5 +64,4 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add data/bars data/history docs/data research
           git diff --cached --quiet || git commit -m "Backtest $(TZ=Asia/Kolkata date '+%Y-%m-%d %H:%M') IST"
-          git pull --rebase --autostash || true
-          git push
+          for i in 1 2 3; do git pull --rebase -X theirs --autostash && git push && break; git rebase --abort 2>/dev/null; sleep 5; done
