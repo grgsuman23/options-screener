@@ -1,0 +1,39 @@
+3337 files; index files ['index/BANKNIFTY.parquet', 'index/NIFTY.parquet', 'index/SENSEX.parquet']
+options/NIFTY: 267 expiry files, options/NIFTY/2021-05-27.parquet … options/NIFTY/2026-08-04.parquet
+options/BANKNIFTY: 62 expiry files, options/BANKNIFTY/2021-05-27.parquet … options/BANKNIFTY/2026-07-28.parquet
+options/SENSEX: 148 expiry files, options/SENSEX/2023-08-11.parquet … options/SENSEX/2026-07-30.parquet
+
+== NIFTY
+  raw rows 486050, columns ['timestamp', 'open', 'high', 'low', 'close', 'volume', 'trading_day', 'symbol'], 2021-05-24 09:07:00+05:30 → 2026-07-02 15:30:00+05:30
+  first stamp of day: {'09:15': 1251, '18:07': 2, '17:52': 1}
+  minutes inside the official daily range: 100.00% of 469092
+  days kept: 1249 of 1253
+  5-minute bars 93650, sessions 1249, 2021-05-24 09:15:00 → 2026-07-02 15:25:00
+  merged with older history: 2010-01-04 09:30:00 → 2023-02-28 15:25:00 kept before 2021-05-24
+  saved NIFTY_5m_long.csv.gz: 301778 bars, 4025 sessions, 2010-01-04 → 2026-07-02
+  sessions per year: {2010: 250, 2011: 240, 2012: 242, 2013: 246, 2014: 240, 2015: 244, 2016: 244, 2017: 246, 2018: 243, 2019: 241, 2020: 247, 2021: 246, 2022: 246, 2023: 245, 2024: 244, 2025: 246, 2026: 115}
+  options sample options/NIFTY/2023-12-21.parquet: rows 314803, columns ['timestamp', 'open', 'high', 'low', 'close', 'volume', 'open_interest', 'trading_day', 'symbol', 'strike', 'option_type', 'expiry'], strikes 96, days 22
+  sample rows: [{'timestamp': Timestamp('2023-11-21 14:09:00+0530', tz='UTC+05:30'), 'open': 12.0, 'high': 12.0, 'low': 12.0, 'close': 12.0, 'volume': 101, 'open_interest': 100, 'trading_day': '2023-11-21', 'symbol': 'NIFTY', 'strike': 18200, 'option_type': 'PE', 'expiry': '2023-12-21'}, {'timestamp': Timestamp('2023-11-21 15:12:00+0530', tz='UTC+05:30'), 'open': 11.95, 'high': 11.95, 'low': 11.95, 'close': 11.95, 'volume': 100, 'open_interest': 100, 'trading_day': '2023-11-21', 'symbol': 'NIFTY', 'strike': 18200, 'option_type': 'PE', 'expiry': '2023-12-21'}, {'timestamp': Timestamp('2023-11-22 09:39:00+0530', tz='UTC+05:30'), 'open': 11.95, 'high': 11.95, 'low': 11.95, 'close': 11.95, 'volume': 51, 'open_interest': 200, 'trading_day': '2023-11-22', 'symbol': 'NIFTY', 'strike': 18200, 'option_type': 'PE', 'expiry': '2023-12-21'}]
+
+== BANKNIFTY
+  raw rows 486861, columns ['timestamp', 'open', 'high', 'low', 'close', 'volume', 'trading_day', 'symbol'], 2021-05-27 09:15:00+05:30 → 2026-07-02 15:30:00+05:30
+  first stamp of day: {'09:15': 1254, '18:07': 2, '17:52': 1}
+  minutes inside the official daily range: 100.00% of 470213
+  days kept: 1252 of 1255
+  5-minute bars 93875, sessions 1252, 2021-05-27 09:15:00 → 2026-07-02 15:25:00
+  merged with older history: 2010-03-02 09:15:00 → 2023-02-28 15:25:00 kept before 2021-05-27
+  saved BANKNIFTY_5m_long.csv.gz: 298265 bars, 3978 sessions, 2010-03-02 → 2026-07-02
+  sessions per year: {2010: 211, 2011: 237, 2012: 244, 2013: 243, 2014: 240, 2015: 242, 2016: 242, 2017: 246, 2018: 243, 2019: 242, 2020: 241, 2021: 245, 2022: 246, 2023: 245, 2024: 244, 2025: 246, 2026: 121}
+  options sample options/BANKNIFTY/2023-12-28.parquet: rows 438373, columns ['timestamp', 'open', 'high', 'low', 'close', 'volume', 'open_interest', 'trading_day', 'symbol', 'strike', 'option_type', 'expiry'], strikes 127, days 42
+  sample rows: [{'timestamp': Timestamp('2023-10-30 09:23:00+0530', tz='UTC+05:30'), 'open': 48.0, 'high': 48.0, 'low': 48.0, 'close': 48.0, 'volume': 16, 'open_interest': 7845, 'trading_day': '2023-10-30', 'symbol': 'BANKNIFTY', 'strike': 37000, 'option_type': 'PE', 'expiry': '2023-12-28'}, {'timestamp': Timestamp('2023-10-30 09:24:00+0530', tz='UTC+05:30'), 'open': 48.0, 'high': 48.0, 'low': 48.0, 'close': 48.0, 'volume': 15, 'open_interest': 7845, 'trading_day': '2023-10-30', 'symbol': 'BANKNIFTY', 'strike': 37000, 'option_type': 'PE', 'expiry': '2023-12-28'}, {'timestamp': Timestamp('2023-10-30 09:25:00+0530', tz='UTC+05:30'), 'open': 45.05, 'high': 45.2, 'low': 45.05, 'close': 45.2, 'volume': 60, 'open_interest': 7845, 'trading_day': '2023-10-30', 'symbol': 'BANKNIFTY', 'strike': 37000, 'option_type': 'PE', 'expiry': '2023-12-28'}]
+
+== SENSEX
+  raw rows 364715, columns ['timestamp', 'open', 'high', 'low', 'close', 'volume', 'trading_day', 'symbol'], 2022-09-01 09:15:00+05:30 → 2026-07-02 15:30:00+05:30
+  first stamp of day: {'09:15': 930, '18:09': 1, '17:54': 1}
+  minutes inside the official daily range: 100.00% of 348349
+  days kept: 928 of 930
+  5-minute bars 69578, sessions 928, 2022-09-01 09:15:00 → 2026-07-02 15:25:00
+  saved SENSEX_5m_long.csv.gz: 69578 bars, 928 sessions, 2022-09-01 → 2026-07-02
+  sessions per year: {2022: 83, 2023: 236, 2024: 243, 2025: 245, 2026: 121}
+  options sample options/SENSEX/2025-01-14.parquet: rows 260437, columns ['timestamp', 'open', 'high', 'low', 'close', 'volume', 'open_interest', 'trading_day', 'symbol', 'strike', 'option_type', 'expiry'], strikes 144, days 7
+  sample rows: [{'timestamp': Timestamp('2025-01-06 10:28:00+0530', tz='UTC+05:30'), 'open': 3.0, 'high': 3.0, 'low': 3.0, 'close': 3.0, 'volume': 200, 'open_interest': 0, 'trading_day': '2025-01-06', 'symbol': 'SENSEX', 'strike': 74000, 'option_type': 'PE', 'expiry': '2025-01-14'}, {'timestamp': Timestamp('2025-01-06 10:30:00+0530', tz='UTC+05:30'), 'open': 2.2, 'high': 2.2, 'low': 2.2, 'close': 2.2, 'volume': 20, 'open_interest': 0, 'trading_day': '2025-01-06', 'symbol': 'SENSEX', 'strike': 74000, 'option_type': 'PE', 'expiry': '2025-01-14'}, {'timestamp': Timestamp('2025-01-06 10:46:00+0530', tz='UTC+05:30'), 'open': 3.0, 'high': 3.0, 'low': 3.0, 'close': 3.0, 'volume': 200, 'open_interest': 0, 'trading_day': '2025-01-06', 'symbol': 'SENSEX', 'strike': 74000, 'option_type': 'PE', 'expiry': '2025-01-14'}]
