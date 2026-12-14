@@ -125,6 +125,23 @@ Live calls carry a "paper-trade only" warning (`model_warning` in settings.yaml)
 - **Per index, test period:** NIFTY PF 1.70; SENSEX PF 1.37 (2026 to July slightly negative).
 - **Live:** `scanner/model3.py` opens and manages positions on expiry days. NIFTY is priced with the live NSE chain; SENSEX is sent as a plan only (no BSE chain from GitHub). Every scan saves NIFTY option prices to `data/chain_snapshots/`, so the real-price history keeps growing. Model-2 buying calls are off (`calls: false`).
 
+## Option buying, re-tested on real prices (14 Dec 2026): no edge found
+
+**Setups tested** (`scanner/buysignals.py`): 15- and 30-minute opening-range breakout, expiry-day afternoon breakout ("gamma blast"), gap-and-go, squeeze breakout, VWAP trend, previous-day high/low break, and afternoon trend. Each was tried as a plain buy (ATM, 1 in the money or 1 out of the money; premium stop 25–40%; trailing after +30/60/100%) and as a debit spread (bull call or bear put). Each was tried on all days, expiry day only, and non-expiry days only. That is 1,152 settings, chosen on NIFTY 2021–23 + SENSEX.
+
+**Survivors:** settings profitable on both selection sets came from four setups: 15- and 30-minute ORB on expiry day (buying 1 in the money), gap-and-go on non-expiry days, and afternoon trend on expiry day. A debit-spread version of the 15-minute ORB also passed.
+
+**Hold-out (NIFTY 2024–26):** all of them lost. The PFs were:
+- ORB-15 expiry-day buy: 0.80 and 0.67
+- ORB-30: 0.68 and 0.60
+- Gap-and-go: 0.68 and 0.63
+- Afternoon trend: 0.61
+- ORB-15 debit spread: 0.79
+
+**Regime filter** (buy only after a day whose realised range beat the VIX-implied range): 720 settings, none above PF 1.1 on both selection sets.
+
+**Conclusion:** intraday option buying on NIFTY/SENSEX weekly options has no lasting edge after real prices and costs in 2021–26. The weekly premium is priced above the moves buyers capture. Not put live.
+
 ## Open items
 
 - Check live results after about 100 calls (roughly 6–8 weeks). Compare the live premium against the modelled premium.
