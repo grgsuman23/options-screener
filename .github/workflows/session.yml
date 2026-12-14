@@ -9,9 +9,9 @@ name: Live session
 # hands over around 14:50 IST). A queued run that starts after the close exits at once.
 on:
   schedule:
-    - cron: "30 3 * * 1-5"      # 09:00 IST
-    - cron: "45 3 * * 1-5"      # 09:15 IST
-    - cron: "0,30 4-9 * * 1-5"  # every 30 min, 09:30–15:00 IST (backups / hand-over)
+    - cron: "28 3 * * 1-5"      # 08:58 IST
+    - cron: "43 3 * * 1-5"      # 09:13 IST
+    - cron: "13,43 4-9 * * 1-5" # every 30 min, 09:43–15:13 IST (backups)
   workflow_dispatch:
 
 permissions:
