@@ -37,6 +37,19 @@ def _publish():
     log("push failed")
 
 
+def _dispatch(workflow: str) -> None:
+    """Start another workflow run (GitHub allows this from a workflow with its own token)."""
+    import os
+    import requests
+    tok, repo = os.environ.get("GITHUB_TOKEN"), os.environ.get("GITHUB_REPOSITORY")
+    if not tok or not repo:
+        return
+    r = requests.post(f"https://api.github.com/repos/{repo}/actions/workflows/{workflow}/dispatches",
+                      headers={"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"},
+                      json={"ref": "main"}, timeout=20)
+    log(f"dispatch {workflow}: HTTP {r.status_code}")
+
+
 def live(cfg, a):
     """Scan just after every 5-minute bar closes, from the open until 15:32 IST.
 
@@ -49,11 +62,15 @@ def live(cfg, a):
         now = now_ist()
         if a.max_minutes and time.time() - start > a.max_minutes * 60:
             log("time limit reached: handing over to the next session run")
+            if a.publish and not a.force:
+                _dispatch("session.yml")          # the next run continues the day
             break
         if a.force and a.max_minutes and time.time() - start > 1 and getattr(a, "_done", False):
             break
         if (now.weekday() >= 5 or now.time() > dt.time(15, 32)) and not a.force:
             log("market closed for the day")
+            if a.publish and now.weekday() < 5 and getattr(a, "_done", False):
+                _dispatch("daily.yml")            # after-close job straight away
             break
         if market_state(now, cfg) == "open" or a.force:
             try:

@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: write
+  actions: write        # to start the hand-over run and the daily close job
 
 concurrency:
   group: scanner-session
@@ -36,6 +37,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config user.name "options-scanner-bot"
           git config user.email "actions@users.noreply.github.com"
