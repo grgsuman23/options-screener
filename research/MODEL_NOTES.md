@@ -89,6 +89,42 @@ Live calls carry a "paper-trade only" warning (`model_warning` in settings.yaml)
 
 **Next:** rebuild and tune on real option prices directly (tuning 2021–2024, hold-out 2025–2026). Real premiums sitting above VIX-fair value also suggests testing hedged option selling (credit spreads) on quiet days.
 
+## Model 3.0 (14 Dec 2026): expiry-day option selling, built on real prices
+
+**Method:**
+- A 5-minute panel of real option prices (near the money, nearest expiry) was built from the 1-minute dataset: NIFTY May 2021 – Jul 2026, SENSEX Aug 2023 – Jul 2026. It is stored as release asset `data-options-v1`. The engine is `scanner/realbt.py`, run with `tools/model3_backtest.py`.
+- **Costs:** every leg pays brokerage, STT, exchange and SEBI fees, stamp duty and GST, plus slippage of max(0.5%, ₹0.25) each way.
+- **Capital:** maximum loss of the hedged structure plus 2% exposure margin on each short leg.
+- **Selection:** choices were made on NIFTY 2021–23 and SENSEX, and NIFTY 2024–26 was held out.
+- **Rejected:**
+  - Option buying with model-2 signals and premium-based exits: best PF about 1.1 on both sets, not robust.
+  - Straddles sold on non-expiry days: they lost at every entry time.
+  - Implied-vs-realised and VIX/gap filters: no consistent help.
+  - Picking the single best entry time: 10:30 had PF 2.21 on 2021–23 but 0.74 on 2024–26. Over-fitting.
+
+**Rules:** on expiry day only.
+- Iron fly at 09:20 and 10:15: ATM short, hedges 10 strikes away, +50% stop on each short leg.
+- Credit spread at 13:00 when the score is beyond ±40: short 1 strike out of the money, wing 4 strikes; stop at 2× credit, target at 20% of credit.
+- Everything out by 15:15.
+
+| NIFTY + SENSEX (2 fly lots + 1 spread lot each; capital ≈ ₹3.84 lakh) | PF | Net | Max drawdown |
+|---|---|---|---|
+| Develop 2021–23 | 1.66 | | |
+| Test 2024–26 | **1.53** | ₹2,17,895 | −₹30,451 (8% of capital) |
+| Test with slippage 1% / ₹0.5 | 1.32 | ₹1,43,484 | |
+
+| Year | Net on capital |
+|---|---|
+| 2021 | +7% |
+| 2022 | +18% |
+| 2023 | +1% |
+| 2024 | +32% |
+| 2025 | +20% |
+| 2026 to July | +5% |
+
+- **Per index, test period:** NIFTY PF 1.70; SENSEX PF 1.37 (2026 to July slightly negative).
+- **Live:** `scanner/model3.py` opens and manages positions on expiry days. NIFTY is priced with the live NSE chain; SENSEX is sent as a plan only (no BSE chain from GitHub). Every scan saves NIFTY option prices to `data/chain_snapshots/`, so the real-price history keeps growing. Model-2 buying calls are off (`calls: false`).
+
 ## Open items
 
 - Check live results after about 100 calls (roughly 6–8 weeks). Compare the live premium against the modelled premium.

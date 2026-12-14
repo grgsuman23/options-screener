@@ -8,7 +8,40 @@ import requests
 from .config import log
 
 
+def _legs(p):
+    out = []
+    for lg in p["legs"]:
+        px = f" @ ₹{lg['entry']:.1f}" if lg.get("entry") else ""
+        stop = f" (stop ₹{lg['stop']:.1f})" if lg.get("stop") else (f" (stop {lg['stop_rule']})" if lg.get("stop_rule") else "")
+        out.append(f"{'SELL' if lg['side'] == 'sell' else 'BUY '} {int(lg['strike'])} {lg['type']}{px}{stop}")
+    return "\n".join(out)
+
+
+def _fmt_m3(kind: str, p: dict, url: str | None) -> str:
+    qty = p.get("lots", 1) * p.get("lot_size", 0)
+    if kind == "m3_open":
+        head = f"🟦 <b>{p['index']} expiry-day {'iron fly' if p['kind'] == 'fly' else p.get('direction', 'credit spread')}</b> · {p['opened']} IST · {p.get('lots', 1)} lot ({qty} qty)"
+        rule = ("Each short leg: stop at +50% of its premium (close that leg and its hedge). Exit all by 15:15."
+                if p["kind"] == "fly" else
+                f"Credit ₹{p.get('credit', 0):.1f}. Stop when the spread costs ₹{p.get('stop_value', 0):.1f}, take profit at ₹{p.get('target_value', 0):.1f}. Exit by 15:15.")
+        lines = [head, _legs(p), rule]
+        if not p.get("tracked"):
+            lines.append("Live prices for this index aren't available to the screener: check premiums in your broker app.")
+    elif kind == "m3_stop":
+        lg = p["leg"]
+        lines = [f"⛔ <b>{p['index']} {p['tranche']} fly</b>: {int(lg['strike'])} {lg['type']} hit its stop at ₹{lg['exit']:.1f}. "
+                 f"Close it and its hedge; keep the other side with its own stop."]
+    else:
+        res = f"net ₹{p['net_rs']:,} ({p['lots']} lot)" if p.get("net_rs") is not None else "result not tracked"
+        lines = [f"⏹ <b>{p['index']} {p['tranche']} {p['kind']}</b> closed ({p.get('exit_reason')}): {res}"]
+    if url:
+        lines.append(url)
+    return "\n".join(lines)
+
+
 def _fmt(kind: str, t: dict, url: str | None) -> str:
+    if kind.startswith("m3_"):
+        return _fmt_m3(kind, t, url)
     arrow = "🟢" if t["side"] == "CE" else "🔴"
     if kind == "new":
         lines = [
@@ -24,8 +57,6 @@ def _fmt(kind: str, t: dict, url: str | None) -> str:
     else:
         lines = [f"⏹ <b>{t['index']} {int(t['strike'])} {t['side']}</b> closed at {t['exit_time']}: {t['exit_reason']}",
                  f"₹{t['prem_entry']:.1f} → ₹{t['prem_exit']:.1f} · net ₹{t['net_rs']:,.0f} per lot ({t['net_pct'] * 100:+.1f}%)"]
-    if kind == "new" and cfg.get("model_warning"):
-        lines.append("⚠️ " + cfg["model_warning"])
     if url:
         lines.append(url)
     return "\n".join(lines)

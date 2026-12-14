@@ -8,6 +8,7 @@ import os
 import pandas as pd
 
 from . import bs, chain as chainmod
+from . import model3
 from .alerts import telegram
 from .config import DATA, DOCS_DATA, IST, NPT, hm, log, lot_size, now_ist, read_json, write_json
 from .data import closed_bars, fetch_bars, fetch_chain, load_store, merge_store
@@ -154,6 +155,13 @@ def scan(cfg: dict, fetch: bool = True, chains: dict | None = None) -> dict:
         }
         if cview:
             _log_chain(now, idx, spot, cview)
+        if ch:
+            _snapshot(now, idx, spot, ch, int(ic["strike_step"]))
+        try:
+            snapshot["indices"][idx]["model3"] = model3.step(
+                cfg, idx, ic, now, last_end, spot, float(score), expiry, ch, lot_size(cfg, idx, expiry), new_alerts)
+        except Exception as e:  # noqa: BLE001
+            log(f"model3 {idx}: {e!r}")
 
     jr["entries"] = sorted(known.values(), key=lambda e: (e["date"], e["time"], e["index"]))
     jr["updated"] = now.strftime("%Y-%m-%d %H:%M")
@@ -177,6 +185,23 @@ def _log_chain(now, idx, spot, c):
                     c["atm_iv"], c["oi_bias"], c["bias"]])
 
 
+def _snapshot(now, idx, spot, ch, step, width=10):
+    """Keep real option prices near the money from every scan, to build our own history."""
+    d = DATA / "chain_snapshots"
+    d.mkdir(parents=True, exist_ok=True)
+    f = d / f"{idx}_{now:%Y-%m}.csv"
+    new = not f.exists()
+    atm = round(spot / step) * step
+    with open(f, "a", newline="") as fh:
+        w = csv.writer(fh)
+        if new:
+            w.writerow(["ts", "expiry", "spot", "strike", "ce_ltp", "pe_ltp", "ce_oi", "pe_oi", "ce_iv", "pe_iv"])
+        for r in ch.get("rows", []):
+            if abs(r["strike"] - atm) <= width * step:
+                w.writerow([now.strftime("%Y-%m-%d %H:%M"), ch.get("expiry"), round(spot, 2), r["strike"], r.get("ce_ltp"), r.get("pe_ltp"),
+                            r.get("ce_oi"), r.get("pe_oi"), r.get("ce_iv"), r.get("pe_iv")])
+
+
 def publish_journal(cfg: dict, jr: dict | None = None):
     jr = jr or _journal()
     e = jr["entries"]
@@ -188,6 +213,7 @@ def publish_journal(cfg: dict, jr: dict | None = None):
             "all": stats(e), "seen_live": stats(live),
             "by_setup": by(e, "setup"), "by_index": by(e, "index"), "by_side": by(e, "side"),
             "by_time": by(e, time_bucket),
+            "model3": model3.summary(),
             "by_chain": by([x for x in e if x.get("chain_agrees") is not None],
                            lambda x: "Option chain agreed" if x["chain_agrees"] else "Option chain did not agree"),
         },

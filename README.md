@@ -1,6 +1,6 @@
 # Options Screener: NIFTY & SENSEX intraday
 
-Intraday call/put buying signals on the weekly index options: NIFTY (expires Tuesday) and SENSEX (expires Thursday).
+**Model 3.0 (current):** expiry-day option selling on NIFTY (Tuesday) and SENSEX (Thursday). It opens an iron fly at 09:20 and 10:15 and a trend credit spread at 13:00, with every position out by 15:15. It was built and tested on real traded option prices for 2021–2026; see `research/MODEL_NOTES.md`. The earlier option-buying model is retired.
 It is built like the NEPSE Screener: a Python engine run by GitHub Actions, a dashboard on GitHub Pages, a call journal that tracks every signal's real outcome, and a backtest judged on absolute results after costs.
 
 **Dashboard:** https://grgsuman23.github.io/options-screener/ (after Pages is switched on, see Setup)

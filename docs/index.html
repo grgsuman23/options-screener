@@ -151,10 +151,10 @@ canvas{width:100%;display:block}
     <main>
       <!-- LIVE -->
       <section id="page-live">
-        <div class="pagehead"><h1>Live calls</h1><p>Weekly options on NIFTY (expiry Tuesday) and SENSEX (expiry Thursday); monthly options on Bank Nifty and FinNifty (last Tuesday). Checked at every 5-minute bar close, 09:30–14:30 IST (09:45–14:45 Nepal time). Every trade is out by 15:15 IST.</p></div>
+        <div class="pagehead"><h1>Live</h1><p>Model 3.0 trades only on expiry day: NIFTY on Tuesday, SENSEX on Thursday. An iron fly is opened at 09:20 and 10:15, and a credit spread at 13:00 when the trend is clear. Everything is out by 15:15 IST (15:30 Nepal time). Bank Nifty and FinNifty are shown for watching only.</p></div>
         <div id="liveNotice"></div>
         <div class="grid g2" id="idxCards"></div>
-        <div class="card" style="margin-top:14px"><h2>Open calls <span class="sub" id="activeSub"></span></h2><div id="activeCalls"></div></div>
+        <div class="card" style="margin-top:14px"><h2>Model 3.0 · expiry-day option selling <span class="sub" id="m3Sub"></span></h2><div id="m3Box"></div></div>
         <div class="card" style="margin-top:14px">
           <div class="tabs" id="idxTabs"></div>
           <h2>Today's chart <span class="sub">5-minute bars</span></h2>
@@ -180,7 +180,9 @@ canvas{width:100%;display:block}
 
       <!-- BACKTEST -->
       <section id="page-backtest" class="hide">
-        <div class="pagehead"><h1>Backtest</h1><p id="btHead">Loading…</p></div>
+        <div class="pagehead"><h1>Backtest</h1><p>Model 3.0 is tested on real traded option prices. The older option-buying model (2.0) used estimated prices and is kept below for reference.</p></div>
+        <div id="m3bt"></div>
+        <h2 style="font:600 22px var(--cond);margin:26px 0 8px">Model 2.0 (retired: option buying, estimated prices)</h2><p class="mut" id="btHead">Loading…</p>
         <div id="btNotice"></div>
         <div class="grid g4" id="btKpis"></div>
         <div class="card" style="margin-top:14px"><h2>Tuning period vs hold-out <span class="sub">last 60 sessions, all indices</span></h2><div class="scroll" id="btSplit"></div></div>
@@ -217,7 +219,7 @@ const rate = (v, d = 0) => v == null ? '–' : (v * 100).toFixed(d) + '%';
 const rs = v => v == null ? '–' : (v < 0 ? '−₹' : '₹') + fmt(Math.abs(v));
 const css = n => getComputedStyle(document.body).getPropertyValue(n).trim();
 const SETUP = {orb:'Opening-range breakout', pdh_pdl_break:'Prev-day high/low break', ema_cross:'9/21 EMA cross', vwap_pullback:'Trend pullback', vwap_reversion:'VWAP reversion', late_trend:'Afternoon trend'};
-let L = null, J = null, B = null, curIdx = 'NIFTY';
+let L = null, J = null, B = null, M3 = null, curIdx = 'NIFTY';
 
 // theme
 const th = localStorage.getItem('os-theme'); if (th) document.body.className = th;
@@ -233,7 +235,7 @@ window.addEventListener('hashchange', fromHash); if (location.hash) fromHash();
 
 async function get(u) { try { const r = await fetch(u + '?t=' + Date.now()); return r.ok ? r.json() : null; } catch { return null; } }
 async function load() {
-  [L, J, B] = await Promise.all([get('data/latest.json'), get('data/journal.json'), get('data/backtest.json')]);
+  [L, J, B, M3] = await Promise.all([get('data/latest.json'), get('data/journal.json'), get('data/backtest.json'), get('data/model3_backtest.json')]);
   renderAll();
 }
 $('#refreshBtn').onclick = load;
@@ -289,13 +291,10 @@ function renderLive() {
   const notes = [];
   if (L.demo) notes.push('<div class="notice red">Demo data: synthetic prices for testing the screen.</div>');
   if (L.model_warning) notes.push(`<div class="notice red"><b>${esc(L.model_warning)}</b></div>`);
-  const noChain = Object.values(L.indices).filter(x => !x.chain).length;
-  if (L.market === 'open' && noChain) notes.push('<div class="notice">Option chain not reachable from the server on this scan: premiums are model estimates (Black-Scholes with India VIX). Check the live price before you act.</div>');
+  if (L.market === 'open' && L.indices.NIFTY && !L.indices.NIFTY.chain) notes.push('<div class="notice">NSE option chain not reachable on this scan, so model 3 positions are not priced live right now. Check prices in your broker app.</div>');
   $('#liveNotice').innerHTML = notes.join('');
   $('#idxCards').innerHTML = Object.entries(L.indices).map(([k, v]) => idxCard(k, v)).join('');
-  const act = L.active || [];
-  $('#activeSub').textContent = act.length ? `${act.length} open` : '';
-  $('#activeCalls').innerHTML = act.length ? act.map(callCard).join('') : '<div class="empty">No open call. A call appears here at the close of the 5-minute bar that triggers it.</div>';
+  renderM3();
   $('#idxTabs').innerHTML = Object.keys(L.indices).map(k => `<button class="tab ${k === curIdx ? 'on' : ''}" data-i="${k}">${k}</button>`).join('');
   document.querySelectorAll('#idxTabs .tab').forEach(b => b.onclick = () => { curIdx = b.dataset.i; renderLive(); });
   const x = L.indices[curIdx]; if (!x) return;
@@ -305,6 +304,29 @@ function renderLive() {
   $('#todaySub').textContent = `${curIdx} · ${x.date}`;
   $('#todayCalls').innerHTML = td.length ? `<table class="tbl"><tr><th>Time</th><th class="l">Call</th><th class="l">Setup</th><th>Entry → exit</th><th class="l">Result</th><th>Net / lot</th></tr>` +
     td.map(t => `<tr><td>${t.time}</td><td class="l"><b class="${t.side === 'CE' ? 'up' : 'down'}">${fmt(t.strike)} ${t.side}</b></td><td class="l">${SETUP[t.setup]}</td><td>₹${fmt(t.prem_entry, 1)}${t.prem_exit ? ' → ₹' + fmt(t.prem_exit, 1) : ''}</td><td class="l">${t.status === 'open' ? 'open' : esc(t.exit_reason) + ' ' + t.exit_time}</td><td class="${cls(t.net_rs)}">${t.net_rs != null ? rs(t.net_rs) : '–'}</td></tr>`).join('') + '</table>' : '<div class="empty">No calls today on this index.</div>';
+}
+
+function legRow(lg, p) {
+  const pnl = lg.entry != null && (lg.exit ?? lg.ltp) != null ? ((lg.side === 'sell' ? lg.entry - (lg.exit ?? lg.ltp) : (lg.exit ?? lg.ltp) - lg.entry) * p.lots * p.lot_size) : null;
+  return `<tr><td class="l"><b class="${lg.side === 'sell' ? 'down' : 'up'}">${lg.side.toUpperCase()}</b></td><td>${fmt(lg.strike)} ${lg.type}</td><td>${lg.entry != null ? '₹' + fmt(lg.entry, 1) : '–'}</td>
+    <td>${lg.stop != null ? '₹' + fmt(lg.stop, 1) : (lg.stop_rule || '–')}</td><td>${(lg.exit ?? lg.ltp) != null ? '₹' + fmt(lg.exit ?? lg.ltp, 1) : '–'}</td><td class="l">${lg.closed ? 'closed ' + lg.closed : 'open'}</td><td class="${cls(pnl)}">${pnl != null ? rs(pnl) : '–'}</td></tr>`;
+}
+function renderM3() {
+  const parts = Object.entries(L.indices).filter(([k, x]) => x.model3 && Object.keys(x.model3).length);
+  if (!parts.length) { $('#m3Box').innerHTML = '<div class="empty">Model 3.0 is not active on this scan.</div>'; return; }
+  $('#m3Sub').textContent = parts.map(([k, x]) => `${k}: ${x.model3.expiry_today ? 'expiry today' : 'next expiry ' + x.model3.next_expiry}`).join(' · ');
+  $('#m3Box').innerHTML = parts.map(([k, x]) => {
+    const m = x.model3, ps = m.positions || [];
+    const body = ps.length ? ps.map(p => p.status === 'skipped' ? `<div class="notice">${k} ${p.tranche} spread skipped: ${esc(p.note)}</div>` :
+      `<div class="call" style="display:block"><div class="what">${k} ${p.tranche} ${p.kind === 'fly' ? 'iron fly' : esc(p.direction || 'credit spread')} · ${p.lots} lot (${p.lots * p.lot_size} qty)
+        <span class="tag ${p.status === 'open' ? 'blue' : (p.net_rs > 0 ? 'up' : 'down')}" style="margin-left:8px">${p.status === 'open' ? 'open' : 'closed: ' + esc(p.exit_reason || '')}</span>
+        ${p.mtm_rs != null && p.status === 'open' ? `<span class="tag ${p.mtm_rs >= 0 ? 'up' : 'down'}">MTM ${rs(p.mtm_rs)}</span>` : ''}${p.net_rs != null ? `<span class="tag ${p.net_rs >= 0 ? 'up' : 'down'}">Net ${rs(p.net_rs)}</span>` : ''}
+        ${!p.tracked ? '<span class="tag amber">prices not tracked: check your broker</span>' : ''}</div>
+        ${p.credit != null ? `<div class="meta">Credit ₹${fmt(p.credit, 1)} · stop when the spread costs ₹${fmt(p.stop_value, 1)} · take profit at ₹${fmt(p.target_value, 1)}</div>` : ''}
+        <table class="tbl" style="margin-top:6px"><tr><th class="l">Side</th><th>Option</th><th>Entry</th><th>Stop</th><th>Now / exit</th><th class="l">Status</th><th>P&L</th></tr>${p.legs.map(lg => legRow(lg, p)).join('')}</table></div>`).join('')
+      : `<div class="empty">${esc(m.plan)}</div>`;
+    return `<div style="margin-bottom:10px"><b>${k}</b> <span class="mut">${esc(m.plan)}</span>${body}</div>`;
+  }).join('');
 }
 
 function renderChain(x) {
@@ -417,12 +439,43 @@ function drawEquity(cv, series) {
   g.font = '12px Barlow, sans-serif'; g.fillStyle = css('--mut'); g.strokeStyle = css('--grid');
   for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4; g.beginPath(); g.moveTo(pad.l, Y(v)); g.lineTo(W - pad.r, Y(v)); g.stroke(); g.fillText(rs(v), W - pad.r + 6, Y(v) + 4); }
   g.strokeStyle = css('--faint'); g.beginPath(); g.moveTo(pad.l, Y(0)); g.lineTo(W - pad.r, Y(0)); g.stroke();
-  [0, Math.floor(dates.length / 2), dates.length - 1].forEach(i => dates[i] && g.fillText(dates[i].slice(5), X(dates[i]) - 14, H - 5));
+  const longSpan = dates.length > 1 && dates[0].slice(0, 4) !== dates[dates.length - 1].slice(0, 4);
+  [0, Math.floor(dates.length / 2), dates.length - 1].forEach(i => dates[i] && g.fillText(longSpan ? dates[i].slice(0, 7) : dates[i].slice(5), X(dates[i]) - 18, H - 5));
   series.forEach(s => { g.strokeStyle = s.col; g.lineWidth = s.w || 2; g.beginPath(); s.data.forEach((d, i) => i ? g.lineTo(X(d.date), Y(d.cum_rs)) : g.moveTo(X(d.date), Y(d.cum_rs))); g.stroke(); });
   g.lineWidth = 1;
 }
 
+function m3Row(lab, s, cap) {
+  if (!s || !s.n) return `<tr><td class="l">${lab}</td><td colspan="8" class="faint l">no trades</td></tr>`;
+  return `<tr><td class="l">${lab}</td><td>${s.days}</td><td>${rate(s.win)}</td><td class="${cls(s.avg_rs)}">${rs(s.avg_rs)}</td><td>${s.pf ?? '–'}</td><td>${s.win_loss ?? '–'}</td>
+    <td class="down">${rs(s.worst_rs)}</td><td class="down">${rs(s.max_dd_rs)}</td><td class="${cls(s.net_rs)}">${rs(s.net_rs)}</td></tr>`;
+}
+const m3Head = first => `<tr><th class="l">${first}</th><th>Trading days</th><th>Days in profit</th><th>Avg per day</th><th>Profit factor</th><th>Win : loss</th><th>Worst day</th><th>Max drawdown</th><th>Net</th></tr>`;
+function renderM3bt() {
+  if (!M3) { $('#m3bt').innerHTML = ''; return; }
+  const C = M3.combined;
+  const yrs = C.years.map(y => `<tr class="${y.year >= '2024' ? 'hl' : ''}"><td class="l">${y.year}</td><td>${y.days}</td><td>${rate(y.win)}</td><td class="${cls(y.net)}">${rs(y.net)}</td><td class="${cls(y.ret_capital)}">${pct(y.ret_capital)}</td></tr>`).join('');
+  const idx = Object.entries(M3.indices).map(([k, r]) => m3Row(`${k} · develop 2021–23`, r.dev) + m3Row(`${k} · test 2024–26`, r.test)).join('');
+  const parts = Object.entries(M3.indices).map(([k, r]) => Object.entries(r.parts).map(([p, v]) => m3Row(`${k} · ${p} · test`, v.test)).join('')).join('');
+  const st = Object.entries(M3.cost_stress || {}).map(([k, v]) => m3Row(`Stress: ${k} · test`, v.test)).join('');
+  $('#m3bt').innerHTML = `
+    <div class="grid g4">
+      <div class="card kpi"><div class="lab">Profit factor 2024–26</div><div class="val num">${C.test.pf}</div><div class="note">develop 2021–23: ${C.dev.pf}</div></div>
+      <div class="card kpi"><div class="lab">Net 2024–26 (1 set each)</div><div class="val num ${cls(C.test.net_rs)}">${rs(C.test.net_rs)}</div><div class="note">capital ≈ ${rs(C.capital_rs)} (margin estimate)</div></div>
+      <div class="card kpi"><div class="lab">Days in profit</div><div class="val num">${rate(C.test.win)}</div><div class="note">Win : loss ${C.test.win_loss} · worst day ${rs(C.test.worst_rs)}</div></div>
+      <div class="card kpi"><div class="lab">Max drawdown</div><div class="val num down">${rs(C.test.max_dd_rs)}</div><div class="note">${pct(C.test.max_dd_rs / C.capital_rs)} of capital</div></div>
+    </div>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card"><h2>NIFTY + SENSEX by year <span class="sub">real option prices, after all costs</span></h2><table class="tbl"><tr><th class="l">Year</th><th>Trading days</th><th>Days in profit</th><th>Net</th><th>On capital</th></tr>${yrs}</table></div>
+      <div class="card"><h2>Profit <span class="sub">cumulative ₹, NIFTY + SENSEX</span></h2><canvas id="m3Eq" height="240"></canvas></div>
+    </div>
+    <div class="card" style="margin-top:14px"><h2>By index, period and part</h2><div class="scroll"><table class="tbl">${m3Head('')}${idx}${parts}${st}</table></div>
+      <p class="mut" style="font-size:13px;margin-top:8px">${M3.notes.map(esc).join(' ')}</p></div>`;
+  if (!$('#page-backtest').classList.contains('hide')) drawEquity($('#m3Eq'), [{data: C.equity, col: css('--blue'), w: 2.2}]);
+}
+
 function renderBacktest() {
+  renderM3bt();
   if (!B || !B.overall) { $('#btHead').textContent = 'No backtest yet.'; return; }
   const wo = Object.keys(B.by_index || {}).filter(k => (B.calls_on || []).length && !B.calls_on.includes(k));
   $('#btHead').innerHTML = `Headline figures: ${(B.calls_on || ['NIFTY', 'SENSEX']).join(' and ')}${wo.length ? ` (${wo.join(' and ')} watch only, shown by index)` : ''}. ${B.period.sessions} sessions, ${B.period.from} to ${B.period.to}. Rules tuned on sessions before <b>${B.period.holdout_from}</b>; later sessions are the hold-out test. Exit plan: ${esc(B.exit_rule)}, premium stop, out by 15:15. Model ${esc(B.model_version)} · run ${B.generated_at} IST.`;
@@ -477,7 +530,17 @@ function renderBacktest() {
 
 function renderGuide() {
   $('#guideBox').innerHTML = `
-  <h3>What the screen does</h3>
+  <h3>Model 3.0: expiry-day option selling (current)</h3>
+  <p>It was chosen by testing on real traded option prices for 2021–2026: buying and selling, all entry times, stops and filters. All costs are included. On weekly index options the lasting edge belonged to the <b>seller on expiry day</b>. Option buying, with any exit rule, was about break-even or worse once real prices and costs were used.</p>
+  <ul>
+  <li><b>When:</b> only on expiry day. NIFTY on Tuesday, SENSEX on Thursday.</li>
+  <li><b>Iron fly, two tranches (09:20 and 10:15 IST):</b> sell the at-the-money CE and PE, and buy the CE and PE 10 strikes away as hedges. Each short leg has its own stop at +50% of its premium; when it's hit, close that leg and its hedge, and keep the other side. Close everything at 15:15.</li>
+  <li><b>Credit spread at 13:00:</b> only when the trend score is +40 or more (bull put: sell the put 1 strike below at the money, buy the put 4 strikes further down) or −40 or less (bear call, the mirror). Stop when the spread costs 2× the credit received; take profit when it's down to 20% of the credit. Close by 15:15.</li>
+  <li><b>Capital:</b> about ₹1.9 lakh for each index set (2 fly lots + 1 spread lot), because exchange margins on short options are large even when hedged. On expiry day exchanges add a further 2% margin on short options; check your broker's figure.</li>
+  <li><b>What to expect:</b> about 6 days in 10 in profit; losing days are capped by the stops and hedges. 2024–26 test: profit factor 1.53, with 2024 +32%, 2025 +20% and 2026 (to July) +5% on capital. 2023 was roughly flat (+1%).</li>
+  <li><b>Risks:</b> on a sudden one-way move a short leg can be stopped above its stop price, which is why the hedges are bought first. Gap moves and exchange rule changes can hurt. The backtest assumes fills within 0.5% (or ₹0.25) of the traded price.</li>
+  </ul>
+  <h3>Model 2.0 (retired): how option-buying calls were made</h3>
   <p>Calls are made on NIFTY and SENSEX weekly options. Bank Nifty and FinNifty are shown for watching only (chart, trend score, option chain): their options expire monthly, and the model lost money on them over 2010–23, so it makes no calls on them.</p>
   <p>At the close of every 5-minute bar it checks NIFTY and SENSEX for two setups. When one triggers, it calls a buy of the at-the-money call (CE) or put (PE) of the nearest weekly expiry, with an exit plan. Calls are only taken between 09:30 and 14:30 IST (09:45–14:45 Nepal time), at most three per index per day, and none after 13:30 on expiry day. Everything is closed by 15:15 IST.</p>
   <h3>Setup 1: trend pullback</h3>

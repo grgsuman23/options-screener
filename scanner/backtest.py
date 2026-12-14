@@ -114,7 +114,7 @@ def full_report(cfg: dict) -> dict:
     if not frames:
         raise RuntimeError("No stored bars: run `python run.py history` first")
     cut = split_date(dates)
-    calls_on = [k for k, v in cfg["indices"].items() if v.get("calls", True) and k in frames]
+    calls_on = [k for k, v in cfg["indices"].items() if v.get("calls", True) and k in frames] or list(frames)
     trades_all = run(cfg, frames, vmap)
     trades = [t for t in trades_all if t["index"] in calls_on]       # headline figures: indices with calls on
     ins, hold = period_stats(trades, cut)
