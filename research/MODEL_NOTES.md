@@ -147,3 +147,20 @@ Live calls carry a "paper-trade only" warning (`model_warning` in settings.yaml)
 - Check live results after about 100 calls (roughly 6–8 weeks). Compare the live premium against the modelled premium.
 - Option-chain bias: once there are enough live calls, compare calls where the chain agreed with calls where it did not.
 - The BSE option chain is unreachable from GitHub's servers, so SENSEX premiums are model estimates.
+
+## Machine learning (meta-labelling, walk-forward), 14 Dec 2026
+
+Tools: `scanner/mlfeatures.py` (about 30 features at a bar: returns, VWAP gap, trend score, RSI, realized vs implied vol,
+implied move, straddle change, skew, near-strike PCR, OI and volume bias, option momentum, DTE, VIX) and `tools/ml_research.py`.
+
+**Option buying.** 81,000 candidate buys (every 15 min, 09:30–14:30, CE/PE, NIFTY + SENSEX), each priced on real option prices
+after all costs. Gradient-boosted trees were retrained each quarter on earlier data only (one-week gap). Thresholds were set on Jul 2022–Dec 2023
+predictions and tested on 2024–26 data that the models never saw.
+- Ranking skill is weak: Spearman 0.05–0.13 between predicted and actual return.
+- ATM, 30–60 min holds: every test PF 0.74–1.05. Fails.
+- ITM-1/ITM-2 strikes, held to the close: single runs reached a test PF of 1.26–1.61, but changing only the random seed or
+  tree settings moved the test PF between 0.74 and 1.61. A 4-model ensemble gave a test PF of 0.97–1.12; the thresholds that were best
+  on development (PF 1.72–2.51) were losses on test. With slippage at 1% the PF is 0.90–1.04. **Not a real edge, so not deployed.**
+
+**Model 3 day filter.** The same method was used to skip the trades the model rated worst. Test PF fell from 1.35 to 1.29 / 1.23 / 1.20 / 1.15
+(skipping 10/20/30/40%). The filter removes good trades as often as bad ones. **Not deployed; Model 3 stays as is.**

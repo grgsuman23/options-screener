@@ -88,6 +88,15 @@ class Market:
                 a = arr[f]
                 arr[f] = np.where(np.isnan(a), c, a)
             arr["c"] = c
+            # open interest (carried forward) and traded volume per bar
+            oi = np.full(c.shape, np.nan, dtype=np.float32)
+            vol = np.zeros(c.shape, dtype=np.float32)
+            if "oi" in g:
+                oi[ti, si, bi] = g["oi"].to_numpy()
+                oi = pd.DataFrame(oi.reshape(-1, BARS)).T.ffill().T.to_numpy().reshape(c.shape)
+            if "v" in g:
+                vol[ti, si, bi] = g["v"].to_numpy()
+            arr["oi"], arr["v"] = oi, vol
             s = sp_by_day[d].sort_values("ts")
             sb = ((s["ts"] - pd.to_datetime(s["date"]) - pd.Timedelta(hours=9, minutes=15)) / pd.Timedelta(minutes=5)).astype(int).to_numpy()
             spot_arr = {}
