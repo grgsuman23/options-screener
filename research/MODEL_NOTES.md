@@ -209,3 +209,13 @@ The 5-minute ambiguity about entry fills is resolved.
   - Without the top 2% of trades PF 1.21; without the top 5% PF 0.68. The edge is a handful of strong trend expiries.
   - Longest losing streak 26 trades; 41% of months are negative.
   - Median entry is 09:21.
+
+### All models re-tested with 1-minute trade management, 19 Dec 2026 (`tools/research_1min.py`, `tools/build_option_panel_1m.py`)
+- **Method:** signals stay on 5-minute bars; entries, stops, targets, trails and exits use 1-minute real option prices. Minutes with no trade have no high or low, and only the close is carried forward.
+- **Data check:** 1-minute closes match the 5-minute panel exactly. Same split: settings chosen before 2024, tested on 2024–26.
+- **Model 3.0 (selling): confirmed.** 2024–26 PF 1.51 at 1-minute vs 1.53 at 5-minute (net ₹2.10 vs ₹2.18 lakh, drawdown −₹29.7k vs −₹30.5k); 2021–23 PF 1.65 vs 1.66. Every part stays profitable.
+- **Round-1 buying (ORB, gap-and-go, squeeze, VWAP trend, previous-day high/low break, afternoon trend, debit spreads):** unchanged. The same 6 settings pass before 2024, with a 2024–26 median PF of 0.70.
+- **Long straddle with leg stops:** unchanged. Best: expiry day, 09:20, 20% leg stop, no trail → TEST 1.23 (2025 only +₹6.6k).
+- **Straddle-chart breakout:** unchanged (TEST median 1.03; 2025 negative).
+- **OI build-up:** unchanged (none pass).
+- **Conclusion:** price resolution was not what decided the earlier verdicts. The only buying edge is the 09:20 expiry-day move, which shows up in three related families. Premium momentum (x 10%, stop 20%) captures it best: TEST PF 1.66 at 1-minute.

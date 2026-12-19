@@ -1,0 +1,60 @@
+
+######## Model 3.0 (expiry-day selling), same rules, 5-minute vs 1-minute management
+  5-min 2021–23: PF 1.66 days 156 net ₹101,588 worst drawdown ₹-34,512 win days 58% years {'2021': 27258, '2022': 69026, '2023': 5303}
+  5-min 2024–26: PF 1.53 days 246 net ₹217,895 worst drawdown ₹-30,451 win days 59% years {'2024': 121580, '2025': 76360, '2026': 19954}
+     2024–26 PF by part: {'Credit spread 13:00': 1.44, 'Iron fly 09:20': 1.38, 'Iron fly 10:15': 1.26}
+  1-min 2021–23: PF 1.65 days 156 net ₹98,613 worst drawdown ₹-35,390 win days 59% years {'2021': 27928, '2022': 69878, '2023': 806}
+  1-min 2024–26: PF 1.51 days 246 net ₹210,025 worst drawdown ₹-29,745 win days 60% years {'2024': 115485, '2025': 75476, '2026': 19061}
+     2024–26 PF by part: {'Credit spread 13:00': 1.47, 'Iron fly 09:20': 1.37, 'Iron fly 10:15': 1.24}
+
+######## buy1: 208 settings × 3 day views
+  5-minute: 6 pass the pre-2024 screen; their 2024–26 PF median 0.70, share > 1.0 17%, share > 1.2 0%
+     expiry   pdh_break trail_100 sl0.25 itm1 | DEV pf 1.4 n70 | TEST pf 1.14 n132 net 21566 dd -24030 idx {'NIFTY': np.float64(1.21), 'SENSEX': np.float64(1.06)} yrs {'2024': 20788, '2025': -921, '2026': 1698}
+     expiry   squeeze trail_100 sl0.4 itm1 | DEV pf 1.31 n72 | TEST pf 0.84 n98 net -23317 dd -41112 idx {'NIFTY': np.float64(0.67), 'SENSEX': np.float64(1.05)} yrs {'2024': -24772, '2025': 1866, '2026': -411}
+     non_exp  gap_go trail sl0.4 itm-1 | DEV pf 1.28 n107 | TEST pf 0.72 n96 net -43013 dd -56702 idx {'NIFTY': np.float64(0.63), 'SENSEX': np.float64(0.85)} yrs {'2024': -37470, '2025': 17572, '2026': -23115}
+     non_exp  gap_go trail sl0.4 itm0 | DEV pf 1.32 n107 | TEST pf 0.68 n96 net -54957 dd -75016 idx {'NIFTY': np.float64(0.58), 'SENSEX': np.float64(0.83)} yrs {'2024': -50426, '2025': 15898, '2026': -20428}
+     all      gap_go trail sl0.4 itm-1 | DEV pf 1.27 n126 | TEST pf 0.63 n121 net -69044 dd -75039 idx {'NIFTY': np.float64(0.58), 'SENSEX': np.float64(0.68)} yrs {'2024': -49292, '2025': 11588, '2026': -31340}
+     all      gap_go trail sl0.4 itm0 | DEV pf 1.32 n126 | TEST pf 0.59 n121 net -86444 dd -98745 idx {'NIFTY': np.float64(0.55), 'SENSEX': np.float64(0.64)} yrs {'2024': -64922, '2025': 7815, '2026': -29336}
+  1-minute: 6 pass the pre-2024 screen; their 2024–26 PF median 0.70, share > 1.0 17%, share > 1.2 0%
+     expiry   pdh_break trail_100 sl0.25 itm1 | DEV pf 1.4 n70 | TEST pf 1.15 n132 net 22002 dd -24030 idx {'NIFTY': np.float64(1.21), 'SENSEX': np.float64(1.06)} yrs {'2024': 21224, '2025': -921, '2026': 1698}
+     expiry   squeeze trail_100 sl0.4 itm1 | DEV pf 1.31 n72 | TEST pf 0.83 n98 net -23995 dd -41790 idx {'NIFTY': np.float64(0.66), 'SENSEX': np.float64(1.05)} yrs {'2024': -25449, '2025': 1866, '2026': -411}
+     non_exp  gap_go trail sl0.4 itm-1 | DEV pf 1.28 n107 | TEST pf 0.72 n96 net -43069 dd -56719 idx {'NIFTY': np.float64(0.63), 'SENSEX': np.float64(0.85)} yrs {'2024': -37526, '2025': 17572, '2026': -23115}
+     non_exp  gap_go trail sl0.4 itm0 | DEV pf 1.32 n107 | TEST pf 0.68 n96 net -55066 dd -75125 idx {'NIFTY': np.float64(0.58), 'SENSEX': np.float64(0.83)} yrs {'2024': -50431, '2025': 15898, '2026': -20532}
+     all      gap_go trail sl0.4 itm-1 | DEV pf 1.27 n126 | TEST pf 0.62 n121 net -69196 dd -75152 idx {'NIFTY': np.float64(0.57), 'SENSEX': np.float64(0.68)} yrs {'2024': -49862, '2025': 11588, '2026': -30922}
+     all      gap_go trail sl0.4 itm0 | DEV pf 1.32 n126 | TEST pf 0.59 n121 net -86353 dd -98654 idx {'NIFTY': np.float64(0.54), 'SENSEX': np.float64(0.64)} yrs {'2024': -65162, '2025': 7815, '2026': -29005}
+  1-minute minus 5-minute TEST PF, all settings: median +0.00, mean -0.00
+
+######## strad: 112 settings × 3 day views
+  5-minute: 4 pass the pre-2024 screen; their 2024–26 PF median 1.01, share > 1.0 50%, share > 1.2 25%
+     expiry   strad 09:20 plain sl0.2 itm0 | DEV pf 1.39 n312 | TEST pf 1.24 n502 net 102314 dd -44721 idx {'NIFTY': np.float64(1.2), 'SENSEX': np.float64(1.27)} yrs {'2024': 84310, '2025': 7247, '2026': 10756}
+     expiry   strad 09:20 plain sl0.3 itm0 | DEV pf 1.28 n312 | TEST pf 1.14 n502 net 86282 dd -58735 idx {'NIFTY': np.float64(1.05), 'SENSEX': np.float64(1.24)} yrs {'2024': 80281, '2025': -11514, '2026': 17514}
+     expiry   strad 09:20 trail_wide sl0.2 itm0 | DEV pf 1.36 n312 | TEST pf 0.88 n502 net -45493 dd -63943 idx {'NIFTY': np.float64(0.9), 'SENSEX': np.float64(0.86)} yrs {'2024': -11192, '2025': -10478, '2026': -23821}
+     expiry   strad 09:20 trail_wide sl0.3 itm0 | DEV pf 1.22 n312 | TEST pf 0.8 n502 net -98346 dd -113845 idx {'NIFTY': np.float64(0.82), 'SENSEX': np.float64(0.78)} yrs {'2024': -32454, '2025': -45524, '2026': -20367}
+  1-minute: 4 pass the pre-2024 screen; their 2024–26 PF median 1.00, share > 1.0 50%, share > 1.2 25%
+     expiry   strad 09:20 plain sl0.2 itm0 | DEV pf 1.39 n312 | TEST pf 1.23 n502 net 101521 dd -45270 idx {'NIFTY': np.float64(1.2), 'SENSEX': np.float64(1.27)} yrs {'2024': 84157, '2025': 6607, '2026': 10756}
+     expiry   strad 09:20 plain sl0.3 itm0 | DEV pf 1.28 n312 | TEST pf 1.14 n502 net 86570 dd -58132 idx {'NIFTY': np.float64(1.05), 'SENSEX': np.float64(1.24)} yrs {'2024': 80201, '2025': -11598, '2026': 17966}
+     expiry   strad 09:20 trail_wide sl0.2 itm0 | DEV pf 1.34 n312 | TEST pf 0.87 n502 net -50393 dd -65033 idx {'NIFTY': np.float64(0.87), 'SENSEX': np.float64(0.86)} yrs {'2024': -14912, '2025': -11602, '2026': -23877}
+     expiry   strad 09:20 trail_wide sl0.3 itm0 | DEV pf 1.21 n312 | TEST pf 0.79 n502 net -103024 dd -114783 idx {'NIFTY': np.float64(0.8), 'SENSEX': np.float64(0.78)} yrs {'2024': -36476, '2025': -46293, '2026': -20253}
+  1-minute minus 5-minute TEST PF, all settings: median +0.00, mean -0.00
+
+######## sbrk: 288 settings × 3 day views
+  5-minute: 18 pass the pre-2024 screen; their 2024–26 PF median 1.05, share > 1.0 61%, share > 1.2 11%
+     expiry   sbrk z0.03 mv0.002 trail_wide sl0.4 itm1 | DEV pf 1.44 n148 | TEST pf 1.23 n236 net 67985 dd -41284 idx {'NIFTY': np.float64(1.15), 'SENSEX': np.float64(1.32)} yrs {'2024': 47232, '2025': -23390, '2026': 44143}
+     expiry   sbrk z0.1 mv0.001 trail_wide sl0.3 itm1 | DEV pf 1.22 n151 | TEST pf 1.23 n241 net 61063 dd -52652 idx {'NIFTY': np.float64(0.89), 'SENSEX': np.float64(1.65)} yrs {'2024': 46138, '2025': -28706, '2026': 43631}
+     expiry   sbrk z0.03 mv0.002 plain sl0.4 itm1 | DEV pf 1.38 n148 | TEST pf 1.19 n236 net 73084 dd -68234 idx {'NIFTY': np.float64(1.07), 'SENSEX': np.float64(1.32)} yrs {'2024': 73517, '2025': -48856, '2026': 48422}
+     expiry   sbrk z0.06 mv0.001 trail_wide sl0.2 itm1 | DEV pf 1.37 n154 | TEST pf 1.13 n247 net 28442 dd -49470 idx {'NIFTY': np.float64(0.74), 'SENSEX': np.float64(1.59)} yrs {'2024': 52945, '2025': -18295, '2026': -6208}
+     expiry   sbrk z0.06 mv0.001 trail_wide sl0.3 itm1 | DEV pf 1.39 n154 | TEST pf 1.11 n247 net 31701 dd -63212 idx {'NIFTY': np.float64(0.9), 'SENSEX': np.float64(1.34)} yrs {'2024': 44807, '2025': -22487, '2026': 9380}
+     expiry   sbrk z0.03 mv0.004 plain sl0.3 itm1 | DEV pf 1.31 n101 | TEST pf 1.07 n160 net 16685 dd -51539 idx {'NIFTY': np.float64(0.97), 'SENSEX': np.float64(1.18)} yrs {'2024': 28027, '2025': -20811, '2026': 9468}
+  1-minute: 17 pass the pre-2024 screen; their 2024–26 PF median 1.03, share > 1.0 65%, share > 1.2 12%
+     expiry   sbrk z0.03 mv0.002 trail_wide sl0.4 itm1 | DEV pf 1.44 n148 | TEST pf 1.22 n236 net 64780 dd -41517 idx {'NIFTY': np.float64(1.13), 'SENSEX': np.float64(1.32)} yrs {'2024': 44264, '2025': -23623, '2026': 44139}
+     expiry   sbrk z0.1 mv0.001 trail_wide sl0.3 itm1 | DEV pf 1.23 n151 | TEST pf 1.21 n241 net 56067 dd -52707 idx {'NIFTY': np.float64(0.86), 'SENSEX': np.float64(1.65)} yrs {'2024': 41230, '2025': -28760, '2026': 43597}
+     expiry   sbrk z0.03 mv0.002 plain sl0.4 itm1 | DEV pf 1.38 n148 | TEST pf 1.19 n236 net 72958 dd -68234 idx {'NIFTY': np.float64(1.07), 'SENSEX': np.float64(1.32)} yrs {'2024': 73392, '2025': -48856, '2026': 48422}
+     expiry   sbrk z0.06 mv0.001 trail_wide sl0.2 itm1 | DEV pf 1.37 n154 | TEST pf 1.1 n247 net 21252 dd -49520 idx {'NIFTY': np.float64(0.68), 'SENSEX': np.float64(1.59)} yrs {'2024': 46041, '2025': -18578, '2026': -6212}
+     expiry   sbrk z0.06 mv0.001 trail_wide sl0.3 itm1 | DEV pf 1.39 n154 | TEST pf 1.09 n247 net 24490 dd -63267 idx {'NIFTY': np.float64(0.86), 'SENSEX': np.float64(1.34)} yrs {'2024': 37888, '2025': -22775, '2026': 9376}
+     expiry   sbrk z0.03 mv0.004 plain sl0.3 itm1 | DEV pf 1.31 n101 | TEST pf 1.07 n160 net 16614 dd -51570 idx {'NIFTY': np.float64(0.97), 'SENSEX': np.float64(1.18)} yrs {'2024': 28021, '2025': -20876, '2026': 9468}
+  1-minute minus 5-minute TEST PF, all settings: median +0.00, mean -0.00
+
+######## oi: 432 settings × 3 day views
+  5-minute: 0 pass the pre-2024 screen
+  1-minute: 0 pass the pre-2024 screen
+  1-minute minus 5-minute TEST PF, all settings: median +0.00, mean +0.01
