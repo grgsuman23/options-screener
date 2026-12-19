@@ -1,0 +1,28 @@
+
+== NIFTY: 263 expiries
+  2021-05-27: 184654 rows
+  2021-12-30: 83898 rows
+  2022-07-28: 86957 rows
+  2023-02-23: 87325 rows
+  2023-09-21: 65044 rows
+  2024-04-18: 72306 rows
+  2024-11-14: 97875 rows
+  2025-06-12: 91471 rows
+  2026-01-13: 95850 rows
+  saved options_NIFTY_1m_2021.parquet: 2,533,817 rows, 161 days, 19.2 MB
+  saved options_NIFTY_1m_2022.parquet: 4,339,647 rows, 246 days, 33.2 MB
+  saved options_NIFTY_1m_2023.parquet: 4,120,477 rows, 245 days, 30.9 MB
+  saved options_NIFTY_1m_2024.parquet: 4,520,242 rows, 242 days, 35.1 MB
+  saved options_NIFTY_1m_2025.parquet: 4,516,073 rows, 245 days, 34.7 MB
+  saved options_NIFTY_1m_2026.parquet: 2,071,038 rows, 112 days, 16.4 MB
+
+== SENSEX: 145 expiries
+  2023-08-11: 58069 rows
+  2024-03-07: 61029 rows
+  2024-10-04: 83166 rows
+  2025-05-06: 74363 rows
+  2025-12-11: 99023 rows
+  saved options_SENSEX_1m_2023.parquet: 1,392,872 rows, 98 days, 11.7 MB
+  saved options_SENSEX_1m_2024.parquet: 4,104,871 rows, 240 days, 34.5 MB
+  saved options_SENSEX_1m_2025.parquet: 4,569,740 rows, 242 days, 38.5 MB
+  saved options_SENSEX_1m_2026.parquet: 2,055,973 rows, 97 days, 17.7 MB
