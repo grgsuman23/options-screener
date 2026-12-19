@@ -146,7 +146,8 @@ def main():
     for index in ("NIFTY", "SENSEX"):
         spot = pd.read_csv(ROOT / "data" / "history" / f"{index}_5m_long.csv.gz", parse_dates=["ts"])
         spot = spot[spot["ts"] >= "2021-05-01"]
-        s920 = spot[spot["ts"].dt.time == dt.time(9, 15)].set_index(spot["ts"].dt.date)["close"].to_dict()
+        b915 = spot[spot["ts"].dt.time == dt.time(9, 15)]
+        s920 = dict(zip(b915["ts"].dt.date, b915["close"]))
         exps = sorted(pd.to_datetime(Path(f).stem).date() for f in files if f.startswith(f"options/{index}/"))
         exps = [e for e in exps if e in s920]
         say(f"== {index}: {len(exps)} expiry days with data, {exps[0]} → {exps[-1]}")
