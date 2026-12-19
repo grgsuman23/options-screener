@@ -191,3 +191,21 @@ above its price (a buy-stop order) and cancel the other. Stop 15–25%; no trail
   - Pessimistic fills (any dip below the stop inside the entry bar counts as stopped) give a TEST PF of 1.25 (NIFTY 1.01). This needs checking on 1-minute data.
   - It is not a hedge for Model 3: correlation −0.03 to 0.26, and it does not offset Model 3's worst days. Adding it to Model 3 raises profit but also the drawdown (−30k → −41k at 1 lot).
 - Status: not live. Next steps: verify on 1-minute data, then a paper signal.
+
+### 1-minute check of expiry-day premium momentum, 19 Dec 2026 (`tools/mom_1min.py`, workflow verify-1min.yml)
+The test was re-run minute by minute on the 1-minute source data (NIFTY 260 and SENSEX 144 expiry days), using the same split.
+The 5-minute ambiguity about entry fills is resolved.
+- **Chosen setting: x 10%, stop 20%, ATM, first leg only, no re-entry.** It is the best on DEV among the fill-robust settings.
+  - DEV PF 2.06 (n 156). TEST PF 1.66 with normal fills and 1.65 with pessimistic fills (n 247, ₹1.44 lakh at 1 lot).
+  - Max drawdown −₹29.4k; worst trade −₹2.4k.
+  - Every test year is positive (2024 +43k, 2025 +56k, 2026 H1 +45k); NIFTY 1.42, SENSEX 1.88.
+  - Extra slippage of +1% / +2% per side gives PF 1.50 / 1.38.
+- Sensitivity:
+  - A 15% stop is fragile to fills (x 20–30% with a 15% stop: pessimistic PF 0.72–0.94).
+  - A 20–25% stop is robust (pessimistic ≈ base).
+  - Re-entry adds trades but weakens NIFTY.
+- Profile:
+  - Win rate 15%: average win ₹10.1k, average loss ₹1.0k.
+  - Without the top 2% of trades PF 1.21; without the top 5% PF 0.68. The edge is a handful of strong trend expiries.
+  - Longest losing streak 26 trades; 41% of months are negative.
+  - Median entry is 09:21.
