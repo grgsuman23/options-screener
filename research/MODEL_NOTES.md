@@ -164,3 +164,30 @@ predictions and tested on 2024–26 data that the models never saw.
 
 **Model 3 day filter.** The same method was used to skip the trades the model rated worst. Test PF fell from 1.35 to 1.29 / 1.23 / 1.20 / 1.15
 (skipping 10/20/30/40%). The filter removes good trades as often as bad ones. **Not deployed; Model 3 stays as is.**
+
+## Option buying, round 2: algo-platform methods, 19 Dec 2026 (`tools/buy_research2.py`)
+
+Rules: intraday only, real option prices, all costs + 0.5% slippage per side. Chosen on data before 2024 (NIFTY 2021-05→2023 +
+SENSEX 2023); tested on 2024–26 (both indices). A setting had to pass the pre-2024 screen: PF ≥ 1.2, n ≥ 60, every year positive,
+NIFTY PF ≥ 1.1.
+
+| Family | Settings | Pass pre-2024 | 2024–26 PF of those that passed |
+|---|---|---|---|
+| Premium momentum (AlgoTest style) | 1,440 × 3 day views | 501 | median 1.06; **expiry-day 09:20 cluster 1.3–1.7** |
+| Long straddle with leg stops | 112 × 3 | 4 | 0.80–1.24 |
+| Straddle-chart breakout | 288 × 3 | 16 | median 0.95 |
+| OI build-up / short covering | 432 × 3 | 0 | — |
+| Gamma scalping (4 straddle lots + futures hedge) | 45 × 3 | 0 | — (loses before costs: implied > realised) |
+
+**Candidate: expiry-day premium momentum.** At 09:20 note the ATM CE and PE prices. Buy the first leg to rise 10–20%
+above its price (a buy-stop order) and cancel the other. Stop 15–25%; no trail; out at 15:15.
+- Centre setting (x 15%, stop 20%, ATM): DEV PF 2.12 (n 156); TEST PF 1.46 (n 250, ₹1.10 lakh at 1 lot, drawdown −₹31.6k).
+  - Every test year is positive; NIFTY 1.30, SENSEX 1.62.
+  - With extra slippage of +1% / +2% per side: PF 1.32 / 1.21.
+- Neighbouring settings at 09:20 all have a TEST PF of 1.22–1.73. With a 09:30–09:45 reference it is weaker (0.86–1.40); with 10:00 it fails.
+- Weak points:
+  - Win rate 15% (average win ₹7.9k, average loss ₹1.0k). Without the top 2% of trades the PF is 0.98, so the edge is a few big trend days.
+  - The longest losing streak is 26 trades.
+  - Pessimistic fills (any dip below the stop inside the entry bar counts as stopped) give a TEST PF of 1.25 (NIFTY 1.01). This needs checking on 1-minute data.
+  - It is not a hedge for Model 3: correlation −0.03 to 0.26, and it does not offset Model 3's worst days. Adding it to Model 3 raises profit but also the drawdown (−30k → −41k at 1 lot).
+- Status: not live. Next steps: verify on 1-minute data, then a paper signal.
