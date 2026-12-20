@@ -89,7 +89,45 @@ def live(cfg, a):
             if now.time() < dt.time(9, 15):
                 nxt = now.replace(hour=9, minute=20, second=0, microsecond=0)
             wait = max(5, (nxt - now).total_seconds() + lag)
+            _b1_until(cfg, a, now + dt.timedelta(seconds=wait))   # paper B1 checks once a minute meanwhile
+            wait = max(1, (now + dt.timedelta(seconds=wait) - now_ist()).total_seconds())
         time.sleep(wait)
+
+
+def _b1_until(cfg, a, until):
+    """B1 paper signal (expiry-day momentum, NIFTY): check once a minute until the next scan is due."""
+    import datetime as dt
+    try:
+        from scanner import b1
+        from scanner.alerts import telegram
+        from scanner.config import lot_size
+        from scanner.data import fetch_chain
+        from scanner.expiry import contract_expiry
+        if not (cfg.get("b1") or {}).get("enabled"):
+            return
+        ic = cfg["indices"]["NIFTY"]
+        hol = {dt.date.fromisoformat(str(h)) for h in (cfg.get("holidays") or [])}
+        while True:
+            now = now_ist()
+            exp = contract_expiry(ic, now.date(), None, hol)
+            if now >= until or exp != now.date() or now.time() > dt.time(15, 16):
+                return
+            if now.time() < dt.time(9, 19):      # wait for the B1 window (09:20 reference) instead of sleeping past it
+                start = now.replace(hour=9, minute=19, second=30, microsecond=0)
+                time.sleep(max(1, (min(start, until) - now).total_seconds()))
+                continue
+            chain = fetch_chain("NIFTY", exp, ic)
+            alerts, changed = b1.tick(cfg, now, chain, lot_size(cfg, "NIFTY", exp), int(ic["strike_step"]))
+            if alerts and cfg.get("alerts", {}).get("telegram"):
+                telegram(alerts, cfg)
+            if changed and a.publish:
+                _publish()
+            nxt = now.replace(second=8, microsecond=0) + dt.timedelta(minutes=1)
+            if nxt >= until:
+                return
+            time.sleep(max(1, (nxt - now_ist()).total_seconds()))
+    except Exception as e:  # noqa: BLE001
+        log(f"b1 check failed: {e!r}")
 
 
 def main(argv=None):

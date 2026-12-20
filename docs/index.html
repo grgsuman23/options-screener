@@ -155,6 +155,7 @@ canvas{width:100%;display:block}
         <div id="liveNotice"></div>
         <div class="grid g2" id="idxCards"></div>
         <div class="card" style="margin-top:14px"><h2>Model 3.0 · expiry-day option selling <span class="sub" id="m3Sub"></span></h2><div id="m3Box"></div></div>
+        <div class="card" style="margin-top:14px"><h2>B1 · expiry-day momentum buy <span class="tag amber" style="margin-left:6px">PAPER ONLY</span> <span class="sub" id="b1Sub"></span></h2><div id="b1Box"></div></div>
         <div class="card" style="margin-top:14px">
           <div class="tabs" id="idxTabs"></div>
           <h2>Today's chart <span class="sub">5-minute bars</span></h2>
@@ -219,7 +220,7 @@ const rate = (v, d = 0) => v == null ? '–' : (v * 100).toFixed(d) + '%';
 const rs = v => v == null ? '–' : (v < 0 ? '−₹' : '₹') + fmt(Math.abs(v));
 const css = n => getComputedStyle(document.body).getPropertyValue(n).trim();
 const SETUP = {orb:'Opening-range breakout', pdh_pdl_break:'Prev-day high/low break', ema_cross:'9/21 EMA cross', vwap_pullback:'Trend pullback', vwap_reversion:'VWAP reversion', late_trend:'Afternoon trend'};
-let L = null, J = null, B = null, M3 = null, curIdx = 'NIFTY';
+let L = null, J = null, B = null, M3 = null, B1 = null, curIdx = 'NIFTY';
 
 // theme
 const th = localStorage.getItem('os-theme'); if (th) document.body.className = th;
@@ -235,7 +236,7 @@ window.addEventListener('hashchange', fromHash); if (location.hash) fromHash();
 
 async function get(u) { try { const r = await fetch(u + '?t=' + Date.now()); return r.ok ? r.json() : null; } catch { return null; } }
 async function load() {
-  [L, J, B, M3] = await Promise.all([get('data/latest.json'), get('data/journal.json'), get('data/backtest.json'), get('data/model3_backtest.json')]);
+  [L, J, B, M3, B1] = await Promise.all([get('data/latest.json'), get('data/journal.json'), get('data/backtest.json'), get('data/model3_backtest.json'), get('data/b1.json')]);
   renderAll();
 }
 $('#refreshBtn').onclick = load;
@@ -295,6 +296,7 @@ function renderLive() {
   $('#liveNotice').innerHTML = notes.join('');
   $('#idxCards').innerHTML = Object.entries(L.indices).map(([k, v]) => idxCard(k, v)).join('');
   renderM3();
+  renderB1();
   $('#idxTabs').innerHTML = Object.keys(L.indices).map(k => `<button class="tab ${k === curIdx ? 'on' : ''}" data-i="${k}">${k}</button>`).join('');
   document.querySelectorAll('#idxTabs .tab').forEach(b => b.onclick = () => { curIdx = b.dataset.i; renderLive(); });
   const x = L.indices[curIdx]; if (!x) return;
@@ -327,6 +329,20 @@ function renderM3() {
       : `<div class="empty">${esc(m.plan)}</div>`;
     return `<div style="margin-bottom:10px"><b>${k}</b> <span class="mut">${esc(m.plan)}</span>${body}</div>`;
   }).join('');
+}
+
+function renderB1() {
+  const box = $('#b1Box'); if (!box) return;
+  const rule = 'NIFTY expiry days (Tuesday). At 09:20 note the ATM call and put prices; buy the first one to rise 10%; stop 20% below entry; no target; exit 15:15. Checked every minute. Paper tracking to see how it does live — not a trade recommendation. 2024–26 backtest: PF 1.66, but it wins only ~15% of trades and long losing runs are normal.';
+  if (!B1 || !B1.days || !B1.days.length) { $('#b1Sub').textContent = 'starts on the next NIFTY expiry'; box.innerHTML = `<div class="empty">${rule}</div>`; return; }
+  const T = B1.totals || {};
+  $('#b1Sub').textContent = T.trades ? `${T.trades} paper trades · net ${rs(T.net_rs)} · ${T.wins} wins` + (T.pf ? ` · PF ${T.pf}` : '') : 'no closed paper trades yet';
+  const st = d => ({waiting: 'waiting for a 10% rise', open: 'open', closed: 'closed: ' + (d.reason || ''), no_trigger: 'no trigger', missed: 'missed'})[d.status] || d.status;
+  const rows = B1.days.slice().reverse().slice(0, 15).map(d => `<tr><td>${d.date}</td><td>${d.strike ? fmt(d.strike) : '–'}</td>
+    <td>${d.ref ? `CE ₹${fmt(d.ref.CE, 1)} / PE ₹${fmt(d.ref.PE, 1)}` : '–'}</td><td>${d.side ? `<b class="${d.side === 'CE' ? 'up' : 'down'}">${d.side}</b> ${d.entry_time}` : '–'}</td>
+    <td>${d.entry != null ? '₹' + fmt(d.entry, 1) : '–'}</td><td>${d.stop != null ? '₹' + fmt(d.stop, 1) : '–'}</td><td>${(d.exit ?? d.ltp) != null ? '₹' + fmt(d.exit ?? d.ltp, 1) : '–'}</td>
+    <td class="l">${esc(st(d))}${d.note ? ' · ' + esc(d.note) : ''}</td><td class="${cls(d.net_rs ?? d.mtm_rs)}">${d.net_rs != null ? rs(d.net_rs) : (d.mtm_rs != null ? 'MTM ' + rs(d.mtm_rs) : '–')}</td></tr>`).join('');
+  box.innerHTML = `<div class="mut" style="margin-bottom:8px">${rule}</div><div class="scroll"><table class="tbl"><tr><th>Date</th><th>Strike</th><th>09:20 prices</th><th>Bought</th><th>Entry</th><th>Stop</th><th>Now / exit</th><th class="l">Status</th><th>Net (1 lot)</th></tr>${rows}</table></div>`;
 }
 
 function renderChain(x) {

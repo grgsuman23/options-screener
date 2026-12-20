@@ -42,6 +42,9 @@ def _fmt_m3(kind: str, p: dict, url: str | None) -> str:
 def _fmt(kind: str, t: dict, url: str | None) -> str:
     if kind.startswith("m3_"):
         return _fmt_m3(kind, t, url)
+    if kind.startswith("b1_"):
+        from .b1 import fmt
+        return fmt(kind, t, url)
     arrow = "🟢" if t["side"] == "CE" else "🔴"
     if kind == "new":
         lines = [

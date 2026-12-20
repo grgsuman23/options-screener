@@ -5,6 +5,9 @@ model_version: "3.0"   # see research/MODEL_NOTES.md
 
 # Model 3.0 (14 Dec 2026): expiry-day option selling, chosen on real traded option prices.
 # Backtest NIFTY + SENSEX 2024–26: PF 1.53, every year positive. tools/model3_backtest.py
+b1:
+  enabled: true                     # PAPER ONLY: expiry-day premium momentum buy on NIFTY (scanner/b1.py)
+
 model3:
   enabled: true
   indices: [NIFTY, SENSEX]
