@@ -219,3 +219,23 @@ The 5-minute ambiguity about entry fills is resolved.
 - **Straddle-chart breakout:** unchanged (TEST median 1.03; 2025 negative).
 - **OI build-up:** unchanged (none pass).
 - **Conclusion:** price resolution was not what decided the earlier verdicts. The only buying edge is the 09:20 expiry-day move, which shows up in three related families. Premium momentum (x 10%, stop 20%) captures it best: TEST PF 1.66 at 1-minute.
+
+## Option buying, round 3: Power of Stocks + professional/academic models, 20 Dec 2026 (`tools/buy_research3.py`)
+- **Setup:** same split (chosen before 2024, tested 2024–26), real prices, all costs. Premium-managed trades use 1-minute management. Index-managed trades follow the model's own index stop/target. Full output: research/buy_research3.txt.
+
+| Model | Pass pre-2024 | 2024–26 of those passing | Verdict |
+|---|---|---|---|
+| Pani 5 EMA, sell side (5-min, buy PE) | 1 / 96 | PF 0.96 | Fails |
+| Pani 5 EMA, buy side (15-min, buy CE) | 0 / 96 | — | Fails |
+| Pani 5 EMA, both sides together | 0 / 96 | — | Fails |
+| Pani Initial Balance (first hour) breakout | 4 / 48 | PF 0.91–0.97 | Fails |
+| Pani expiry-day "zero to hero" (after 12:30, cheap OTM, straddle filter) | 0 / 80 | — | Fails |
+| Intraday momentum (Gao-Han-Li-Zhou; 09:45 return → buy 15:00, out 15:25) | 5 / 54 | best 1.35, but ₹15k in 2.5 years; 2024 negative; SENSEX weak | Not robust |
+| NR4/NR7 + 15-min ORB (Crabel) | 0 / 32 | — | Fails |
+| Dealer gamma (GEX) filter on premium momentum / ORB | 22 / 160 | median 0.90; best 1.28 (the "long gamma" expiry subset; NIFTY < 1; 2025 negative) | Not robust; adds nothing to B1 |
+| Implied-move exceedance | 5 / 144 | 0.57–0.70 | Fails |
+| Option volume surge (call vs put volume) | 0 / 144 | — | Fails |
+| HAR-RV forecast vs implied → long straddle | 7 / 48 | best 1.44 (expiry, 09:20, 20% leg stop), but SENSEX 0.45 and 2025 negative | Not robust |
+| Daily trend + VWAP pullback | 2 / 16 | 0.76–0.91 | Fails |
+
+**Conclusion:** the settings that look partly good are almost all on expiry day near 09:20, the same effect B1 captures. None of them beats B1 (TEST PF 1.66, fill-robust, both indices and every test year positive). B1 stays the only buying model, as a paper signal.
