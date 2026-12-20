@@ -1,32 +1,32 @@
-Probe 2026-12-14 16:20 UTC
+Probe 2026-12-20 03:35 UTC
 
 == Yahoo 5m ^NSEI
-4496 bars, 2026-09-16 09:15:00 → 2026-12-14 15:25:00, sessions 60
+4498 bars, 2026-09-22 09:15:00 → 2026-12-18 15:25:00, sessions 60
                       ts          open          high           low         close
-4493 2026-12-14 15:15:00  25853.500000  25869.949219  25850.599609  25865.449219
-4494 2026-12-14 15:20:00  25864.699219  25870.949219  25861.550781  25864.550781
-4495 2026-12-14 15:25:00  25865.099609  25887.699219  25864.000000  25885.849609
+4495 2026-12-18 15:15:00  25797.900391  25808.849609  25796.400391  25796.599609
+4496 2026-12-18 15:20:00  25797.099609  25804.449219  25793.199219  25803.849609
+4497 2026-12-18 15:25:00  25804.150391  25819.050781  25801.150391  25809.050781
 
 == Yahoo 5m ^BSESN
-4496 bars, 2026-09-16 09:15:00 → 2026-12-14 15:25:00, sessions 60
-                      ts        open        high           low         close
-4493 2026-12-14 15:15:00  84333.4375  84605.1875  84301.367188  84320.976562
-4494 2026-12-14 15:20:00  84605.1875  84605.1875  84320.921875  84334.671875
-4495 2026-12-14 15:25:00  84605.1875  84605.1875  84334.953125  84350.367188
+4498 bars, 2026-09-22 09:15:00 → 2026-12-18 15:25:00, sessions 60
+                      ts          open          high           low         close
+4495 2026-12-18 15:15:00  83904.898438  83904.898438  83586.546875  83890.179688
+4496 2026-12-18 15:20:00  83586.546875  83902.796875  83586.546875  83902.656250
+4497 2026-12-18 15:25:00  83586.546875  83912.250000  83586.546875  83912.250000
 
 == Yahoo 5m ^INDIAVIX
-4496 bars, 2026-09-16 09:15:00 → 2026-12-14 15:25:00, sessions 60
-                      ts    open     high      low   close
-4493 2026-12-14 15:15:00  14.945  14.9650  14.8875  14.910
-4494 2026-12-14 15:20:00  14.910  14.9725  14.8925  14.945
-4495 2026-12-14 15:25:00  14.945  14.9925  14.9375  14.950
+4498 bars, 2026-09-22 09:15:00 → 2026-12-18 15:25:00, sessions 60
+                      ts     open    high      low    close
+4495 2026-12-18 15:15:00  13.4050  13.435  13.3450  13.3575
+4496 2026-12-18 15:20:00  13.3575  13.415  13.3575  13.3925
+4497 2026-12-18 15:25:00  13.3950  13.400  13.3350  13.3775
 
 == NSE option chain
-expiries [datetime.date(2026, 12, 15), datetime.date(2026, 12, 22), datetime.date(2026, 12, 29), datetime.date(2027, 1, 5)]  spot 25931.5  rows 118
-sample {'strike': 25800.0, 'ce_oi': 76714, 'ce_chg_oi': -3124, 'ce_ltp': 148.4, 'ce_iv': 10.27, 'ce_vol': 3503613, 'pe_oi': 138403, 'pe_chg_oi': 4228, 'pe_ltp': 51.85, 'pe_iv': 19.71, 'pe_vol': 8677507}
+expiries [datetime.date(2026, 12, 22), datetime.date(2026, 12, 29), datetime.date(2027, 1, 5), datetime.date(2027, 1, 12)]  spot 25728.55  rows 118
+sample {'strike': 25800.0, 'ce_oi': 134984, 'ce_chg_oi': -41817, 'ce_ltp': 93.05, 'ce_iv': 10.87, 'ce_vol': 6233278, 'pe_oi': 93716, 'pe_chg_oi': 37543, 'pe_ltp': 121.3, 'pe_iv': 8.68, 'pe_vol': 3041263}
 
 == BSE option chain
-expiry HTTP 403 text/html: '<HTML><HEAD>\n<TITLE>Access Denied</TITLE>\n</HEAD><BODY>\n<H1>Access Denied</H1>\n \nYou don\'t have permission to access "http&#58;&#47;&#47;api&#46;bseindia&#46;com&#47;BseIndiaAPI&#47;api&#47;ddlExpiry&#95;IV&#47;w&#63;" on this server.<P>\nReference&#32;&#35;18&#46;acc1c917&#46;1797265257&#46;21ca17b4'
+expiry HTTP 403 text/html: '<HTML><HEAD>\n<TITLE>Access Denied</TITLE>\n</HEAD><BODY>\n<H1>Access Denied</H1>\n \nYou don\'t have permission to access "http&#58;&#47;&#47;api&#46;bseindia&#46;com&#47;BseIndiaAPI&#47;api&#47;ddlExpiry&#95;IV&#47;w&#63;" on this server.<P>\nReference&#32;&#35;18&#46;a3f50f17&#46;1797737719&#46;198e49ae'
 https://api.bseindia.com/BseIndiaAPI/api/ddlExpiry_IV/w?ProductType=IO&scrip_cd=1 -> 403 '<HTML><HEAD>\n<TITLE>Access Denied</TITLE>\n</HEAD><BODY>\n<H1>Access Denied</H1>\n \nYou don\'t have permission to access "http&#58;&#47;&#47;api&#46;bseindia&#46;com&#47;BseIndiaAPI&#47;api&#47;ddlExpiry&'
 https://api.bseindia.com/BseIndiaAPI/api/ddlExpiry_Opt/w?scrip_cd=1 -> 403 '<HTML><HEAD>\n<TITLE>Access Denied</TITLE>\n</HEAD><BODY>\n<H1>Access Denied</H1>\n \nYou don\'t have permission to access "http&#58;&#47;&#47;api&#46;bseindia&#46;com&#47;BseIndiaAPI&#47;api&#47;ddlExpiry&'
 https://www.bseindia.com/markets/Derivatives/DeriReports/DeriOptionchain.html -> 200 '<!DOCTYPE html><html lang="en" data-critters-container=""><head>\n    <meta charset="utf-8">\n    <title>\n      LIVE Stock/Share Market | Indian Stock/Share Market LIVE | BSE SENSEX | BSE (formerly Bomb'
