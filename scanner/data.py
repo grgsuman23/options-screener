@@ -57,10 +57,20 @@ def fetch_bars(symbol: str, interval: str = "5m", rng: str = "60d") -> pd.DataFr
             df = fn(symbol, interval, r_)
             df = df[(df["ts"].dt.time >= dt.time(9, 15)) & (df["ts"].dt.time < dt.time(15, 30))]
             df = df[df["ts"].dt.weekday < 5]
+            if interval == "5m":
+                df = on_grid(df)
             return df.sort_values("ts").drop_duplicates("ts", keep="last").reset_index(drop=True)
         except Exception as e:  # noqa: BLE001
             errs.append(str(e)[:200])
     raise RuntimeError(" | ".join(errs))
+
+
+def on_grid(df: pd.DataFrame) -> pd.DataFrame:
+    """Keep true 5-minute bars only. Yahoo appends a live quote stamped mid-bar (e.g. 15:00:39); it is not a bar."""
+    if df.empty:
+        return df
+    t = pd.to_datetime(df["ts"])
+    return df[(t.dt.minute % 5 == 0) & (t.dt.second == 0)]
 
 
 def store_path(name: str) -> "pd.Path":
@@ -71,8 +81,7 @@ def load_store(name: str) -> pd.DataFrame:
     p = store_path(name)
     if not p.exists():
         return pd.DataFrame(columns=["ts", "open", "high", "low", "close"])
-    df = pd.read_csv(p, parse_dates=["ts"])
-    return df
+    return on_grid(pd.read_csv(p, parse_dates=["ts"])).reset_index(drop=True)
 
 
 def merge_store(name: str, new: pd.DataFrame, now: dt.datetime | None = None) -> pd.DataFrame:
