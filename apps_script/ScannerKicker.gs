@@ -21,7 +21,7 @@
 const OPT = {
   REPO: 'grgsuman23/options-screener',
   TZ: 'Asia/Kolkata',
-  OPEN: '09:14',          // live window, India time
+  OPEN: '08:50',          // first start; the session then waits for the 09:15 open, so 09:20 is never missed
   CLOSE: '15:31',
   DAILY_FROM: '15:45',
   DAILY_UNTIL: '20:00',
@@ -34,7 +34,8 @@ function kickOptionsScanner() {
   const hm = Utilities.formatDate(now, OPT.TZ, 'HH:mm');
   const today = Utilities.formatDate(now, OPT.TZ, 'yyyy-MM-dd');
   const props = PropertiesService.getScriptProperties();
-  if (hm >= OPT.OPEN && hm <= OPT.CLOSE && Number(hm.slice(3)) % 30 < 5) {
+  const mins = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+  if (hm >= OPT.OPEN && hm <= OPT.CLOSE && (mins(hm) - mins(OPT.OPEN)) % 30 < 5) {   // 08:50, 09:20, 09:50 …
     dispatchOpt_('session.yml');
   } else if (hm >= OPT.DAILY_FROM && hm <= OPT.DAILY_UNTIL && props.getProperty('OPT_DAILY_DONE') !== today) {
     if (dispatchOpt_('daily.yml')) props.setProperty('OPT_DAILY_DONE', today);

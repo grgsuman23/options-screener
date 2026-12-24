@@ -1,0 +1,33 @@
+
+## donchian: 176 settings, 2/528 pass pre-2024; 2024-26 PF median 0.83, >1.2: 0%
+  expiry  donchian(20, 10) max1 | trail_wide sl0.25 itm1 | DEV 1.24 n139 | TEST 0.76 n215 net -47002 dd -58439 N 0.68 S 0.87 {'2024': -42737, '2025': 3109, '2026': -7374}
+  expiry  donchian(20, 10) max1 | tgt100 sl0.25 itm1 | DEV 1.24 n139 | TEST 0.91 n215 net -19534 dd -42478 N 0.82 S 1.02 {'2024': -29694, '2025': 10285, '2026': -125}
+
+## kalman: 176 settings, 2/528 pass pre-2024; 2024-26 PF median 1.08, >1.2: 0%
+  expiry  kalman(0.01, 2) max3 | trail_wide sl0.25 itm1 | DEV 1.36 n158 | TEST 1.09 n255 net 21443 dd -41709 N 0.97 S 1.23 {'2024': -10300, '2025': 28531, '2026': 3211}
+  expiry  kalman(0.01, 2) max3 | trail_wide sl0.4 itm1 | DEV 1.23 n158 | TEST 1.08 n255 net 24859 dd -39804 N 1.03 S 1.13 {'2024': -21003, '2025': 39933, '2026': 5928}
+
+## linreg: 176 settings, 26/528 pass pre-2024; 2024-26 PF median 1.44, >1.2: 77%
+  expiry  linreg(75, 12) max1 | model's own exit sl0.25 itm1 | DEV 1.54 n84 | TEST 1.68 n133 net 82209 dd -21172 N 1.73 S 1.64 {'2024': 65535, '2025': -803, '2026': 17476}
+  expiry  linreg(75, 12) max3 | model's own exit sl0.25 itm1 | DEV 1.50 n86 | TEST 1.75 n138 net 93162 dd -21172 N 1.69 S 1.80 {'2024': 64836, '2025': 10849, '2026': 17476}
+  expiry  linreg(75, 12) max1 | model's own exit sl0.99 itm1 | DEV 1.41 n84 | TEST 1.51 n133 net 95917 dd -27727 N 1.81 S 1.27 {'2024': 69994, '2025': 17971, '2026': 7951}
+  expiry  linreg(75, 12) max3 | model's own exit sl0.99 itm1 | DEV 1.41 n86 | TEST 1.52 n138 net 102132 dd -27727 N 1.78 S 1.32 {'2024': 65365, '2025': 28815, '2026': 7951}
+  expiry  linreg(75, 12) max1 | model's own exit sl0.99 itm0 | DEV 1.40 n84 | TEST 1.51 n133 net 80267 dd -20702 N 1.85 S 1.25 {'2024': 60902, '2025': 14040, '2026': 5323}
+
+## pair: 176 settings, 0/528 pass pre-2024
+
+## leadlag: 176 settings, 0/528 pass pre-2024
+
+## volreg: 176 settings, 5/528 pass pre-2024; 2024-26 PF median 0.92, >1.2: 0%
+  all     volreg(6, 2) max1 | trail sl0.25 itm0 | DEV 1.31 n308 | TEST 0.90 n594 net -63725 dd -175786 N 1.00 S 0.81 {'2024': 5402, '2025': -60759, '2026': -8367}
+  non_exp volreg(6, 2) max1 | trail sl0.25 itm0 | DEV 1.27 n253 | TEST 0.93 n461 net -41622 dd -143072 N 1.07 S 0.79 {'2024': 7029, '2025': -43955, '2026': -4695}
+  all     volreg(6, 2) max1 | trail sl0.25 itm1 | DEV 1.25 n308 | TEST 0.92 n594 net -62278 dd -202267 N 0.98 S 0.86 {'2024': 15548, '2025': -63205, '2026': -14621}
+  non_exp volreg(6, 2) max1 | trail sl0.25 itm1 | DEV 1.24 n253 | TEST 0.96 n461 net -26250 dd -149670 N 1.09 S 0.82 {'2024': 15613, '2025': -38092, '2026': -3771}
+  all     volreg(6, 2) max1 | model's own exit sl0.4 itm1 | DEV 1.23 n308 | TEST 0.59 n594 net -187880 dd -195246 N 0.64 S 0.54 {'2024': -92322, '2025': -70688, '2026': -24868}
+
+## vote: 88 settings, 7/264 pass pre-2024; 2024-26 PF median 0.98, >1.2: 0%
+  expiry  vote(5,) max1 | model's own exit sl0.25 itm0 | DEV 1.58 n152 | TEST 0.83 n241 net -27369 dd -44924 N 0.82 S 0.85 {'2024': -22822, '2025': -16505, '2026': 11958}
+  expiry  vote(5,) max1 | model's own exit sl0.25 itm1 | DEV 1.51 n152 | TEST 0.91 n241 net -18483 dd -48325 N 0.83 S 1.01 {'2024': -3769, '2025': -30102, '2026': 15389}
+  expiry  vote(4,) max1 | model's own exit sl0.25 itm1 | DEV 1.38 n152 | TEST 0.99 n244 net -2115 dd -41586 N 0.98 S 1.00 {'2024': -7236, '2025': 2488, '2026': 2633}
+  expiry  vote(4,) max1 | model's own exit sl0.99 itm1 | DEV 1.35 n152 | TEST 0.97 n244 net -6718 dd -58024 N 0.94 S 1.01 {'2024': 2081, '2025': -13564, '2026': 4765}
+  expiry  vote(4,) max1 | tgt100 sl0.25 itm1 | DEV 1.30 n152 | TEST 0.98 n244 net -5660 dd -39035 N 0.88 S 1.10 {'2024': 10008, '2025': -14458, '2026': -1210}

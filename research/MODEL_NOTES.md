@@ -239,3 +239,14 @@ The 5-minute ambiguity about entry fills is resolved.
 | Daily trend + VWAP pullback | 2 / 16 | 0.76–0.91 | Fails |
 
 **Conclusion:** the settings that look partly good are almost all on expiry day near 09:20, the same effect B1 captures. None of them beats B1 (TEST PF 1.66, fill-robust, both indices and every test year positive). B1 stays the only buying model, as a paper signal.
+
+## Option buying, rounds 4 and 5: more algo-trading models, 24 Dec 2026
+Tools: `buy_research4.py` (14 families + random-entry placebo), `buy_research5.py` (7 algo families + noise-area stress), `linreg_stress.py`. Same data, costs and split.
+- **Placebo:** random entries pass the pre-2024 screen 0.9% of the time; one random seed even scored TEST PF 1.34. A TEST PF around 1.3 is therefore not evidence by itself. The 2024–26 test period has now been reused many times, so it is no longer truly unseen.
+- **Fail:** 5-min ORB, Supertrend (index and premium chart), 9/21 EMA, premium VWAP cross, CPR, open=high/low, VWAP fade, gap fade, max pain, Bank Nifty confirmation, 1x2 backspread, Donchian/turtle, Kalman trend, pair z-score, lead-lag, volatility regime, 5-signal vote.
+- **Long 1-OTM strangle, 09:20 expiry:** TEST 1.30, but 2025 −₹24k and drawdown −₹54k. Same 09:20 effect as B1.
+- **Noise area (Zarattini-Aziz-Barbon), non-expiry:** TEST 1.25, but 1.15 when 1 minute late, 1.02 with 1% extra slippage per side, 0.62 without the top 5% of trades, t-stat 1.3. Too thin after costs.
+- **Regression trend (75 bars, t>12), expiry:** TEST 1.68, but neighbouring settings range 0.82–1.68, most of the profit is SENSEX 2024 (SENSEX lost in 2025 and 2026), and random-side trades at the same times give a median PF of 1.25 (95th percentile 1.72). Not proven; correlation with B1 0.41.
+- **Decision:** nothing new goes live. B1 stays the only buying signal (paper).
+
+**Live start bug (fixed 24 Dec):** the Apps Script starter only fired at minutes :00–:04 and :30–:34, so the first scan each day was 09:35 IST. On 22 Dec B1 was missed and Model 3 skipped its 09:20 tranche. It now starts at 08:50 and repeats every 30 minutes.

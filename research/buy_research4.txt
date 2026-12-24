@@ -1,0 +1,61 @@
+
+## placebo: 320 settings, 960 setting-views, 9 pass pre-2024 (0.9%); 2024-26 PF median 0.74, >1: 22%, >1.2: 11%
+  expiry  random seed19 | plain sl0.25 itm1 | DEV 1.50 n156 | TEST 1.09 n251 net 21621 dd -53773 N 1.02 S 1.18 {'2024': -3201, '2025': 14740, '2026': 10081}
+  expiry  random seed14 | plain sl0.25 itm0 | DEV 1.47 n156 | TEST 0.67 n251 net -59519 dd -74569 N 0.61 S 0.74 {'2024': -17419, '2025': -39038, '2026': -3061}
+  expiry  random seed0 | trail_wide sl0.25 itm1 | DEV 1.39 n156 | TEST 1.34 n251 net 69244 dd -31243 N 1.33 S 1.36 {'2024': 10812, '2025': 39229, '2026': 19202}
+  expiry  random seed14 | plain sl0.25 itm1 | DEV 1.36 n156 | TEST 0.74 n251 net -66902 dd -90789 N 0.71 S 0.76 {'2024': -32547, '2025': -50366, '2026': 16012}
+  expiry  random seed14 | plain sl0.4 itm0 | DEV 1.35 n156 | TEST 0.79 n251 net -54572 dd -107122 N 0.74 S 0.85 {'2024': -31705, '2025': -63486, '2026': 40619}
+  expiry  random seed14 | plain sl0.4 itm1 | DEV 1.34 n156 | TEST 0.74 n251 net -92029 dd -141885 N 0.74 S 0.73 {'2024': -51561, '2025': -78767, '2026': 38300}
+
+## noise: 176 settings, 528 setting-views, 8 pass pre-2024 (1.5%); 2024-26 PF median 1.15, >1: 88%, >1.2: 38%
+  expiry  noise k1.25 every30m | trail_wide sl0.4 itm1 | DEV 1.46 n70 | TEST 1.17 n123 net 28721 dd -35644 N 1.08 S 1.25 {'2024': 45802, '2025': -17720, '2026': 638}
+  expiry  noise k1.25 every15m | trail_wide sl0.4 itm1 | DEV 1.34 n73 | TEST 1.14 n131 net 26442 dd -27928 N 1.02 S 1.28 {'2024': 31267, '2025': -2024, '2026': -2801}
+  expiry  noise k1.25 every15m | plain sl0.25 itm1 | DEV 1.32 n73 | TEST 0.97 n131 net -4895 dd -39341 N 1.02 S 0.92 {'2024': 11099, '2025': -25182, '2026': 9187}
+  non_exp noise k1.5 every15m | model's own exit sl0.25 itm0 | DEV 1.29 n225 | TEST 1.25 n365 net 75873 dd -37451 N 1.35 S 1.13 {'2024': 21797, '2025': 48072, '2026': 6003}
+  non_exp noise k1.5 every15m | model's own exit sl0.25 itm1 | DEV 1.29 n225 | TEST 1.25 n365 net 82748 dd -40308 N 1.36 S 1.12 {'2024': 22413, '2025': 53660, '2026': 6673}
+  non_exp noise k1.5 every15m | model's own exit sl0.4 itm1 | DEV 1.24 n225 | TEST 1.22 n365 net 77113 dd -39401 N 1.35 S 1.08 {'2024': 17264, '2025': 54583, '2026': 5265}
+
+## orb5: 48 settings, 144 setting-views, 1 pass pre-2024 (0.7%); 2024-26 PF median 0.72, >1: 0%, >1.2: 0%
+  expiry  orb5 min0.001 | trail sl0.25 itm1 | DEV 1.30 n76 | TEST 0.72 n161 net -42591 dd -47979 N 0.92 S 0.54 {'2024': -36262, '2025': -9268, '2026': 2940}
+
+## st_index: 176 settings, 528 setting-views, 0 pass pre-2024 (0.0%)
+
+## ema_adx: 132 settings, 396 setting-views, 3 pass pre-2024 (0.8%); 2024-26 PF median 0.71, >1: 0%, >1.2: 0%
+  expiry  ema9/21 dist1atr max2 | trail_wide sl0.25 itm1 | DEV 1.37 n142 | TEST 0.60 n217 net -90869 dd -101264 N 0.53 S 0.69 {'2024': -25637, '2025': -55955, '2026': -9275}
+  expiry  ema9/21 dist1atr max2 | plain sl0.25 itm1 | DEV 1.24 n142 | TEST 0.71 n217 net -73464 dd -109258 N 0.54 S 0.92 {'2024': -36325, '2025': -55141, '2026': 18002}
+  expiry  ema9/21 dist1atr max2 | tgt100 sl0.25 itm1 | DEV 1.20 n142 | TEST 0.73 n217 net -64555 dd -88448 N 0.59 S 0.91 {'2024': -8555, '2025': -55239, '2026': -760}
+
+## st_prem: 132 settings, 396 setting-views, 4 pass pre-2024 (1.0%); 2024-26 PF median 0.91, >1: 0%, >1.2: 0%
+  expiry  prem-st k2 max1 | plain sl0.25 itm1 | DEV 1.42 n155 | TEST 0.93 n233 net -17860 dd -43484 N 0.68 S 1.26 {'2024': 2994, '2025': -16568, '2026': -4286}
+  expiry  prem-st k2 max1 | trail_wide sl0.4 itm1 | DEV 1.39 n155 | TEST 0.88 n233 net -38682 dd -75097 N 0.62 S 1.25 {'2024': 20567, '2025': -31600, '2026': -27648}
+  expiry  prem-st k4 max1 | tgt100 sl0.25 itm1 | DEV 1.33 n119 | TEST 0.99 n176 net -2730 dd -25953 N 0.93 S 1.05 {'2024': -12077, '2025': 12232, '2026': -2885}
+  expiry  prem-st k2 max1 | trail_wide sl0.25 itm1 | DEV 1.30 n155 | TEST 0.88 n233 net -28212 dd -64626 N 0.52 S 1.38 {'2024': 20566, '2025': -29788, '2026': -18989}
+
+## vwap_prem: 132 settings, 396 setting-views, 32 pass pre-2024 (8.1%); 2024-26 PF median 1.02, >1: 53%, >1.2: 0%
+  expiry  prem-vwap +0.08 max2 | trail sl0.25 itm1 | DEV 1.57 n210 | TEST 1.04 n334 net 8539 dd -28733 N 0.94 S 1.15 {'2024': 21867, '2025': 7540, '2026': -20868}
+  expiry  prem-vwap +0 max1 | tgt100 sl0.25 itm1 | DEV 1.50 n142 | TEST 0.92 n230 net -21424 dd -53643 N 0.77 S 1.09 {'2024': 18172, '2025': -20626, '2026': -18969}
+  expiry  prem-vwap +0.08 max2 | trail_wide sl0.25 itm0 | DEV 1.46 n210 | TEST 1.06 n334 net 13232 dd -52354 N 0.96 S 1.16 {'2024': 58272, '2025': -9383, '2026': -35656}
+  expiry  prem-vwap +0.08 max2 | model's own exit sl0.99 itm1 | DEV 1.46 n210 | TEST 1.10 n334 net 32415 dd -69539 N 0.98 S 1.23 {'2024': 25243, '2025': -28727, '2026': 35899}
+  expiry  prem-vwap +0 max1 | model's own exit sl0.99 itm1 | DEV 1.44 n142 | TEST 0.68 n230 net -63528 dd -77836 N 0.53 S 0.84 {'2024': -21737, '2025': -30724, '2026': -11065}
+  expiry  prem-vwap +0 max1 | trail sl0.25 itm1 | DEV 1.43 n142 | TEST 1.11 n230 net 19417 dd -28928 N 0.99 S 1.23 {'2024': 39090, '2025': -11001, '2026': -8671}
+
+## cpr: 32 settings, 96 setting-views, 0 pass pre-2024 (0.0%)
+
+## open_hl: 48 settings, 144 setting-views, 0 pass pre-2024 (0.0%)
+
+## fade: 132 settings, 396 setting-views, 0 pass pre-2024 (0.0%)
+
+## gapfade: 66 settings, 198 setting-views, 2 pass pre-2024 (1.0%); 2024-26 PF median 0.47, >1: 0%, >1.2: 0%
+  non_exp gapfade 0.004 | model's own exit sl0.25 itm1 | DEV 1.34 n104 | TEST 0.48 n125 net -125417 dd -134210 N 0.52 S 0.44 {'2024': -64051, '2025': -29630, '2026': -31734}
+  non_exp gapfade 0.004 | model's own exit sl0.25 itm0 | DEV 1.31 n104 | TEST 0.47 n124 net -113408 dd -125467 N 0.49 S 0.45 {'2024': -55592, '2025': -33722, '2026': -24093}
+
+## maxpain: 128 settings, 384 setting-views, 0 pass pre-2024 (0.0%)
+
+## bnf: 64 settings, 192 setting-views, 1 pass pre-2024 (0.5%); 2024-26 PF median 0.76, >1: 0%, >1.2: 0%
+  expiry  bnf range15m by14:00 | trail_wide sl0.25 itm1 | DEV 1.37 n138 | TEST 0.76 n222 net -60558 dd -92389 N 0.69 S 0.85 {'2024': 844, '2025': -45379, '2026': -16022}
+
+## backspread: 12 settings, 36 setting-views, 0 pass pre-2024 (0.0%)
+
+## strangle: 24 settings, 72 setting-views, 2 pass pre-2024 (2.8%); 2024-26 PF median 1.30, >1: 100%, >1.2: 100%
+  all     strangle 09:20 | plain sl0.2 itm-1 | DEV 1.32 n311 | TEST 1.30 n502 net 102496 dd -54440 N 1.16 S 1.43 {'2024': 113174, '2025': -23870, '2026': 13191}
+  expiry  strangle 09:20 | plain sl0.2 itm-1 | DEV 1.32 n311 | TEST 1.30 n502 net 102496 dd -54440 N 1.16 S 1.43 {'2024': 113174, '2025': -23870, '2026': 13191}
