@@ -1,5 +1,5 @@
-[10:37:24 IST] model_2_0: 333 trades, avg 0.0706
-[10:38:22 IST] model_1_0: 775 trades, avg 0.0007
-[10:39:47 IST] pullback_only: 273 trades, avg 0.0892
-[10:41:23 IST] afternoon_trend_only: 102 trades, avg -0.0164
-[10:42:25 IST] no_volatility_filter: 544 trades, avg 0.0693
+[15:49:39 IST] model_2_0: 337 trades, avg 0.073
+[15:50:11 IST] model_1_0: 783 trades, avg 0.0006
+[15:50:57 IST] pullback_only: 276 trades, avg 0.0925
+[15:51:49 IST] afternoon_trend_only: 104 trades, avg -0.0167
+[15:52:21 IST] no_volatility_filter: 548 trades, avg 0.0729
