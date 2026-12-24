@@ -75,6 +75,9 @@ def step(cfg: dict, idx: str, ic: dict, now: dt.datetime, bar_end: str, spot: fl
         prices = [_price(chain, lg) for lg in legs]
         p = {"index": idx, "date": str(today), "tranche": tranche, "kind": kind, "opened": bar_end, "spot": round(spot, 2),
              "lots": int(lots.get(kind, 1)), "lot_size": lot, "legs": [], "status": "open", "tracked": chain is not None}
+        late = now.hour * 60 + now.minute - (hm(bar_end).hour * 60 + hm(bar_end).minute)
+        if late >= 5:            # Yahoo's SENSEX feed runs about 10 minutes behind
+            p["delay_min"] = late
         for lg, px in zip(legs, prices):
             lg = dict(lg, entry=px, exit=None, closed=None)
             if lg["side"] == "sell" and kind == "fly":
@@ -94,13 +97,18 @@ def step(cfg: dict, idx: str, ic: dict, now: dt.datetime, bar_end: str, spot: fl
         return p
 
     t_bar = hm(bar_end)
+
+    def due(tr):                 # the planned bar, or the next one if the feed skipped a bar
+        x = hm(tr)
+        return 0 <= (t_bar.hour * 60 + t_bar.minute) - (x.hour * 60 + x.minute) <= 5
+
     for tr in m3.get("fly_times", ["09:20", "10:15"]):
-        if t_bar == hm(tr) and tr not in have:
+        if due(tr) and tr not in have:
             atm = round(spot / step_) * step_
             open_pos(tr, "fly", _legs_fly(atm, step_, int(m3.get("fly_wing", 10))))
             changed = True
     sp_t = m3.get("spread_time", "13:00")
-    if t_bar == hm(sp_t) and sp_t not in have:
+    if due(sp_t) and sp_t not in have:
         thr = float(m3.get("spread_score", 40))
         if not math.isnan(score) and abs(score) >= thr:
             atm = round(spot / step_) * step_

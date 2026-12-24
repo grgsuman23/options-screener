@@ -24,7 +24,11 @@ def _fmt_m3(kind: str, p: dict, url: str | None) -> str:
         rule = ("Each short leg: stop at +50% of its premium (close that leg and its hedge). Exit all by 15:15."
                 if p["kind"] == "fly" else
                 f"Credit ₹{p.get('credit', 0):.1f}. Stop when the spread costs ₹{p.get('stop_value', 0):.1f}, take profit at ₹{p.get('target_value', 0):.1f}. Exit by 15:15.")
+        if p["kind"] != "fly" and p.get("credit") is None:
+            rule = "Stop when the spread costs 2× the credit you received, take profit at 20% of it. Exit by 15:15."
         lines = [head, _legs(p), rule]
+        if p.get("delay_min"):
+            lines.append(f"⚠️ Index feed is {p['delay_min']} min late: check that the sold strike still fits the current index level.")
         if not p.get("tracked"):
             lines.append("Live prices for this index aren't available to the screener: check premiums in your broker app.")
     elif kind == "m3_stop":

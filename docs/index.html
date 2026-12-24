@@ -323,7 +323,7 @@ function renderM3() {
       `<div class="call" style="display:block"><div class="what">${k} ${p.tranche} ${p.kind === 'fly' ? 'iron fly' : esc(p.direction || 'credit spread')} · ${p.lots} lot (${p.lots * p.lot_size} qty)
         <span class="tag ${p.status === 'open' ? 'blue' : (p.net_rs > 0 ? 'up' : 'down')}" style="margin-left:8px">${p.status === 'open' ? 'open' : 'closed: ' + esc(p.exit_reason || '')}</span>
         ${p.mtm_rs != null && p.status === 'open' ? `<span class="tag ${p.mtm_rs >= 0 ? 'up' : 'down'}">MTM ${rs(p.mtm_rs)}</span>` : ''}${p.net_rs != null ? `<span class="tag ${p.net_rs >= 0 ? 'up' : 'down'}">Net ${rs(p.net_rs)}</span>` : ''}
-        ${!p.tracked ? '<span class="tag amber">prices not tracked: check your broker</span>' : ''}</div>
+        ${!p.tracked ? '<span class="tag amber">prices not tracked: check your broker</span>' : ''}${p.delay_min ? `<span class="tag amber">price feed ${p.delay_min} min late: re-check the strike</span>` : ''}</div>
         ${p.credit != null ? `<div class="meta">Credit ₹${fmt(p.credit, 1)} · stop when the spread costs ₹${fmt(p.stop_value, 1)} · take profit at ₹${fmt(p.target_value, 1)}</div>` : ''}
         <table class="tbl" style="margin-top:6px"><tr><th class="l">Side</th><th>Option</th><th>Entry</th><th>Stop</th><th>Now / exit</th><th class="l">Status</th><th>P&L</th></tr>${p.legs.map(lg => legRow(lg, p)).join('')}</table></div>`).join('')
       : `<div class="empty">${esc(m.plan)}</div>`;

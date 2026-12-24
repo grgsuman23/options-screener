@@ -250,3 +250,5 @@ Tools: `buy_research4.py` (14 families + random-entry placebo), `buy_research5.p
 - **Decision:** nothing new goes live. B1 stays the only buying signal (paper).
 
 **Live start bug (fixed 24 Dec):** the Apps Script starter only fired at minutes :00–:04 and :30–:34, so the first scan each day was 09:35 IST. On 22 Dec B1 was missed and Model 3 skipped its 09:20 tranche. It now starts at 08:50 and repeats every 30 minutes.
+
+**SENSEX feed lag (24 Dec 2026):** Yahoo's SENSEX bars arrive about 10 minutes late, so SENSEX Model 3 alerts come late with a strike from the older price. Alerts and the dashboard now state the delay, and an entry also fires on the next bar if the planned bar is skipped. The backtest assumes on-time entries, so live SENSEX results may differ.
