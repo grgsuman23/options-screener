@@ -8,7 +8,8 @@ import time
 import pandas as pd
 import requests
 
-from .config import BARS, IST, log
+from . import upstox
+from .config import BARS, IST, log, now_ist
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
@@ -224,6 +225,10 @@ def fetch_chain(index: str, expiry: dt.date | None, ic: dict | None = None) -> d
             exps = nse.expiries(sym)
             exp = expiry if expiry in exps else next((e for e in exps if e >= dt.date.today()), exps[0])
             out = nse.chain(sym, exp)
+            out["expiries"] = [str(e) for e in exps[:6]]
+        elif upstox.enabled() and index in upstox.KEYS:
+            exps = [e for e in upstox.expiries(index) if e >= now_ist().date()]
+            out = upstox.chain(index, expiry if expiry in exps else exps[0])
             out["expiries"] = [str(e) for e in exps[:6]]
         else:
             bse = BSE()

@@ -8,7 +8,7 @@ import os
 import pandas as pd
 
 from . import bs, chain as chainmod
-from . import model3
+from . import model3, upstox
 from .alerts import telegram
 from .config import DATA, DOCS_DATA, IST, NPT, hm, log, lot_size, now_ist, read_json, write_json
 from .data import closed_bars, fetch_bars, fetch_chain, load_store, merge_store
@@ -33,12 +33,28 @@ def market_state(now: dt.datetime, cfg: dict) -> str:
     return "closed"
 
 
+def _upstox_today(name: str, df: pd.DataFrame) -> pd.DataFrame:
+    """Replace today's delayed Yahoo bars with Upstox's when a token is set."""
+    if not upstox.enabled():
+        return df
+    try:
+        u = upstox.today_bars(name)
+        if u.empty:
+            return df
+        return pd.concat([df[df["ts"].dt.date < u["ts"].iloc[0].date()], u], ignore_index=True)
+    except Exception as e:  # noqa: BLE001
+        log(f"{name}: Upstox bars failed, using Yahoo ({str(e)[:160]})")
+        return df
+
+
 def refresh_bars(cfg: dict, now: dt.datetime, rng: str = "5d") -> dict:
     out = {}
     names = {**{k: v["yahoo"] for k, v in cfg["indices"].items()}, "VIX": cfg["vix_symbol"]}
     for name, sym in names.items():
         try:
             df = fetch_bars(sym, "5m", rng)
+            if (cfg["indices"].get(name) or {}).get("exchange") == "BSE" or name == "SENSEX":
+                df = _upstox_today(name, df)
             out[name] = merge_store(name, df, now)
             log(f"{name}: {len(df)} bars fetched, {len(out[name])} stored, last {out[name]['ts'].iloc[-1]}")
         except Exception as e:  # noqa: BLE001
@@ -155,7 +171,7 @@ def scan(cfg: dict, fetch: bool = True, chains: dict | None = None) -> dict:
         }
         if cview:
             _log_chain(now, idx, spot, cview)
-        if ch:
+        if ch and ch.get("source") != "Upstox":      # broker data is not archived in this public repo
             _snapshot(now, idx, spot, ch, int(ic["strike_step"]))
         try:
             snapshot["indices"][idx]["model3"] = model3.step(
