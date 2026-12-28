@@ -1,0 +1,37 @@
+ICT unicorn signals per setting (both indices): {'5m swing2 to11:30': 625, '5m swing2 to11:30 trend': 295, '5m swing2 to14:30': 2318, '5m swing2 to14:30 trend': 1317, '5m swing3 to11:30': 418, '5m swing3 to11:30 trend': 212, '5m swing3 to14:30': 1667, '5m swing3 to14:30 trend': 858, '5m swing5 to11:30': 262, '5m swing5 to11:30 trend': 128, '5m swing5 to14:30': 913, '5m swing5 to14:30 trend': 424, '15m swing2 to11:30': 81, '15m swing2 to11:30 trend': 35, '15m swing2 to14:30': 345, '15m swing2 to14:30 trend': 152, '15m swing3 to11:30': 54, '15m swing3 to11:30 trend': 23, '15m swing3 to14:30': 226, '15m swing3 to14:30 trend': 88, '15m swing5 to11:30': 18, '15m swing5 to11:30 trend': 8, '15m swing5 to14:30': 105, '15m swing5 to14:30 trend': 42}
+672 settings, 17/2016 pass before 2024. All settings, all days, 2024-26 PF: median 0.85, best 1.43, share>1 14%
+  PASS expiry  5m swing3 to14:30 trend | plain itm0 sl0.4 | DEV 2.3 n67 | TEST 0.98 n98 win 0.14 net -1753 dd -28695 {'NIFTY': 1.64, 'SENSEX': 0.26} {'2024': 2963, '2025': -2155, '2026': -2561}
+  PASS expiry  5m swing3 to14:30 trend | plain itm1 sl0.4 | DEV 1.75 n67 | TEST 1.03 n98 win 0.26 net 3097 dd -43905 {'NIFTY': 1.53, 'SENSEX': 0.35} {'2024': 16279, '2025': -7810, '2026': -5372}
+  PASS expiry  5m swing2 to14:30 trend | plain itm0 sl0.4 | DEV 1.74 n113 | TEST 0.99 n156 win 0.15 net -1878 dd -42761 {'NIFTY': 1.23, 'SENSEX': 0.71} {'2024': 14265, '2025': -4411, '2026': -11732}
+  PASS expiry  5m swing3 to14:30 trend | trail_wide itm1 sl0.4 | DEV 1.73 n67 | TEST 0.58 n98 win 0.32 net -46852 dd -66215 {'NIFTY': 0.71, 'SENSEX': 0.41} {'2024': -11866, '2025': -35097, '2026': 112}
+  PASS expiry  5m swing3 to14:30 trend | stop ext target NoneR itm1 slNone | DEV 1.69 n67 | TEST 0.94 n98 win 0.35 net -8466 dd -51720 {'NIFTY': 1.4, 'SENSEX': 0.39} {'2024': 10625, '2025': -7911, '2026': -11180}
+  PASS expiry  5m swing3 to14:30 trend | stop ext target NoneR itm0 slNone | DEV 1.67 n67 | TEST 0.92 n98 win 0.27 net -10220 dd -41166 {'NIFTY': 1.48, 'SENSEX': 0.31} {'2024': 6626, '2025': -5717, '2026': -11128}
+  PASS expiry  5m swing3 to14:30 trend | stop ext target 3R itm1 slNone | DEV 1.62 n67 | TEST 0.87 n98 win 0.35 net -19992 dd -51720 {'NIFTY': 1.27, 'SENSEX': 0.39} {'2024': 2649, '2025': -11461, '2026': -11180}
+  PASS expiry  5m swing3 to14:30 trend | stop ext target 3R itm0 slNone | DEV 1.57 n67 | TEST 0.83 n98 win 0.27 net -20758 dd -41166 {'NIFTY': 1.32, 'SENSEX': 0.31} {'2024': -568, '2025': -9061, '2026': -11128}
+  PASS expiry  5m swing3 to14:30 trend | stop ext target 2R itm1 slNone | DEV 1.53 n67 | TEST 0.86 n98 win 0.37 net -20647 dd -58553 {'NIFTY': 1.11, 'SENSEX': 0.55} {'2024': -1676, '2025': -19378, '2026': 408}
+  PASS expiry  5m swing3 to14:30 trend | tgt100 itm1 sl0.4 | DEV 1.49 n67 | TEST 0.76 n98 win 0.29 net -28010 dd -56453 {'NIFTY': 0.88, 'SENSEX': 0.59} {'2024': 1059, '2025': -31574, '2026': 2504}
+  best on 2021-23: expiry  5m swing3 to14:30 trend | plain itm0 sl0.4 | DEV 2.3 n67 | TEST 0.98 n98 win 0.14 net -1753 dd -28695 {'NIFTY': 1.64, 'SENSEX': 0.26} {'2024': 2963, '2025': -2155, '2026': -2561}
+  best on 2021-23: expiry  5m swing3 to14:30 trend | plain itm1 sl0.4 | DEV 1.75 n67 | TEST 1.03 n98 win 0.26 net 3097 dd -43905 {'NIFTY': 1.53, 'SENSEX': 0.35} {'2024': 16279, '2025': -7810, '2026': -5372}
+  best on 2021-23: expiry  5m swing2 to14:30 trend | plain itm0 sl0.4 | DEV 1.74 n113 | TEST 0.99 n156 win 0.15 net -1878 dd -42761 {'NIFTY': 1.23, 'SENSEX': 0.71} {'2024': 14265, '2025': -4411, '2026': -11732}
+  best on 2021-23: expiry  5m swing3 to14:30 trend | trail_wide itm1 sl0.4 | DEV 1.73 n67 | TEST 0.58 n98 win 0.32 net -46852 dd -66215 {'NIFTY': 0.71, 'SENSEX': 0.41} {'2024': -11866, '2025': -35097, '2026': 112}
+
+SALL proxy, NIFTY (events: RBI, Budget, election counting)
+  events in the data: 37 of 41; missing ['2024-06-04', '2025-02-01', '2026-02-01', '2026-06-05']
+  enter 5min after, move≥0.00%, itm0: PF 0.18 n37 win 0.08 net -38687 (without best 2: -47816) | <2024 0.57, 2024+ 0.0 | SENSEX PF 0.02 n19 | ordinary days PF 0.70 n1213
+  enter 5min after, move≥0.00%, itm1: PF 0.20 n37 win 0.08 net -43375 (without best 2: -54027) | <2024 0.62, 2024+ 0.0 | SENSEX PF 0.03 n19 | ordinary days PF 0.74 n1213
+  enter 5min after, move≥0.15%, itm0: PF 0.0 n6 win 0.0 net -11884 (without best 2: -9291) | <2024 0.0, 2024+ 0.0 | SENSEX PF 0.0 n2 | ordinary days PF 0.73 n73
+  enter 5min after, move≥0.15%, itm1: PF 0.0 n6 win 0.0 net -12155 (without best 2: -10720) | <2024 0.0, 2024+ 0.0 | SENSEX PF 0.0 n2 | ordinary days PF 0.77 n73
+  enter 5min after, move≥0.30%, itm0: PF None n0 win None net None (without best 2: 0) | <2024 None, 2024+ None | SENSEX PF None n0 | ordinary days PF 3.08 n5
+  enter 5min after, move≥0.30%, itm1: PF None n0 win None net None (without best 2: 0) | <2024 None, 2024+ None | SENSEX PF None n0 | ordinary days PF 2.93 n5
+  enter 15min after, move≥0.00%, itm0: PF 0.51 n37 win 0.11 net -22021 (without best 2: -40454) | <2024 0.63, 2024+ 0.40 | SENSEX PF 0.75 n19 | ordinary days PF 0.77 n1213
+  enter 15min after, move≥0.00%, itm1: PF 0.52 n37 win 0.14 net -24182 (without best 2: -43979) | <2024 0.67, 2024+ 0.41 | SENSEX PF 0.72 n19 | ordinary days PF 0.81 n1213
+  enter 15min after, move≥0.15%, itm0: PF 1.13 n12 win 0.33 net 2863 (without best 2: -15570) | <2024 1.60, 2024+ 0.82 | SENSEX PF 0.51 n7 | ordinary days PF 0.75 n240
+  enter 15min after, move≥0.15%, itm1: PF 1.13 n12 win 0.33 net 3297 (without best 2: -16500) | <2024 1.72, 2024+ 0.77 | SENSEX PF 0.50 n7 | ordinary days PF 0.79 n240
+  enter 15min after, move≥0.30%, itm0: PF 0.73 n4 win 0.5 net -1919 (without best 2: -7138) | <2024 2.53, 2024+ 0.0 | SENSEX PF 0.0 n1 | ordinary days PF 0.70 n45
+  enter 15min after, move≥0.30%, itm1: PF 0.95 n4 win 0.5 net -249 (without best 2: -7017) | <2024 5.48, 2024+ 0.0 | SENSEX PF 0.0 n1 | ordinary days PF 0.74 n45
+  enter 30min after, move≥0.00%, itm0: PF 0.62 n37 win 0.19 net -12567 (without best 2: -26299) | <2024 0.73, 2024+ 0.51 | SENSEX PF 0.93 n19 | ordinary days PF 0.81 n1214
+  enter 30min after, move≥0.00%, itm1: PF 0.63 n37 win 0.22 net -13026 (without best 2: -27786) | <2024 0.75, 2024+ 0.52 | SENSEX PF 0.93 n19 | ordinary days PF 0.83 n1214
+  enter 30min after, move≥0.15%, itm0: PF 0.92 n14 win 0.29 net -1555 (without best 2: -15287) | <2024 1.21, 2024+ 0.63 | SENSEX PF 1.17 n4 | ordinary days PF 0.80 n410
+  enter 30min after, move≥0.15%, itm1: PF 1.02 n14 win 0.29 net 569 (without best 2: -14191) | <2024 1.36, 2024+ 0.68 | SENSEX PF 1.25 n4 | ordinary days PF 0.81 n410
+  enter 30min after, move≥0.30%, itm0: PF 11.25 n5 win 0.8 net 16214 (without best 2: 2482) | <2024 7.23, 2024+ None | SENSEX PF 2.63 n2 | ordinary days PF 0.70 n118
+  enter 30min after, move≥0.30%, itm1: PF 33.0 n5 win 0.8 net 19938 (without best 2: 5178) | <2024 21.95, 2024+ None | SENSEX PF 2.55 n2 | ordinary days PF 0.73 n118
